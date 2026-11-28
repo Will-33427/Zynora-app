@@ -1,36 +1,53 @@
-# This is a basic workflow to help you get started with Actions
 
-name: CI
+name: Build Zynora APK
 
-# Controls when the workflow will run
 on:
-  # Triggers the workflow on push or pull request events but only for the "main" branch
-  push:
-    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
-
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  # This workflow contains a single job called "build"
   build:
-    # The type of runner that the job will run on
     runs-on: ubuntu-latest
 
-    # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-      - uses: actions/checkout@v4
+      - name: Télécharger le projet
+        uses: actions/checkout@v4
 
-      # Runs a single command using the runners shell
-      - name: Run a one-line script
-        run: echo Hello, world!
+      - name: Installer Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-      # Runs a set of commands using the runners shell
-      - name: Run a multi-line script
+      - name: Installer Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.35.3"
+          channel: stable
+
+      - name: Extraire le projet Zynora
         run: |
-          echo Add other actions to build,
-          echo test, and deploy your project.
+          unzip -o Zynora_Android_Dark_V2.zip -d zynora_project
+          echo "Contenu du ZIP :"
+          find zynora_project -maxdepth 2 -type f | head -50
+
+      - name: Trouver le projet Flutter
+        run: |
+          PROJECT=$(find zynora_project -name pubspec.yaml -type f | head -1 | xargs dirname)
+          echo "PROJECT=$PROJECT" >> $GITHUB_ENV
+
+      - name: Installer les dépendances
+        working-directory: ${{ env.PROJECT }}
+        run: flutter pub get
+
+      - name: Construire l'APK
+        working-directory: ${{ env.PROJECT }}
+        run: flutter build apk --release
+
+      - name: Publier l'APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zynora-APK
+          path: ${{ env.PROJECT }}/build/app/outputs/flutter-apk/app-release.apk
