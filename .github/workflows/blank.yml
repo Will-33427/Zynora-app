@@ -80,6 +80,9 @@ jobs:
           p.write_text(s, encoding="utf-8")
           PY
 
+          echo "===== main.dart lines 105-145 ====="
+          nl -ba lib/main.dart | sed -n '105,145p'
+          echo "===== end source ====="
           dart format lib/main.dart
           flutter analyze --no-fatal-infos
 
