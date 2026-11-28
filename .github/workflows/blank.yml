@@ -1,3 +1,4 @@
+
 name: Build Zynora APK
 
 on:
@@ -11,49 +12,57 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Récupérer le dépôt
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Installer Java 17
+      - name: Check ZIP file
+        run: |
+          ls -lah
+          test -f Zynora_Android_Dark_V2.zip
+
+      - name: Install Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Installer Flutter
+      - name: Install Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.35.3"
           channel: stable
 
-      - name: Extraire Zynora
+      - name: Extract project
         run: |
-          rm -rf zynora
-          mkdir zynora
-          unzip -q Zynora_Android_Dark_V2.zip -d zynora
+          mkdir -p zynora
+          unzip -o Zynora_Android_Dark_V2.zip -d zynora
 
-      - name: Trouver le projet
+      - name: Locate Flutter project
         run: |
+          find zynora -name pubspec.yaml
           PROJECT_DIR=$(find zynora -name pubspec.yaml -type f -print -quit | xargs dirname)
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Flutter project not found"
+            exit 1
+          fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Projet trouvé : $PROJECT_DIR"
 
-      - name: Créer les fichiers Android Flutter
-        working-directory: ${{ env.PROJECT_DIR }}
+      - name: Prepare Android project
         run: |
+          cd "$PROJECT_DIR"
           flutter create . --platforms=android --project-name=zynora
 
-      - name: Installer les dépendances
-        working-directory: ${{ env.PROJECT_DIR }}
+      - name: Get dependencies
         run: flutter pub get
-
-      - name: Construire Zynora
         working-directory: ${{ env.PROJECT_DIR }}
-        run: flutter build apk --release
 
-      - name: Publier l'APK
+      - name: Build release APK
+        run: flutter build apk --release
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Zynora-APK
           path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+          
