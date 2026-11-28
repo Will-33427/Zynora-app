@@ -12,7 +12,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Check ZIP file
         run: |
@@ -55,7 +55,7 @@ jobs:
           cd "$PROJECT_DIR"
           python3 "$GITHUB_WORKSPACE/scripts/fix_zynora.py"
           dart format lib/main.dart
-          flutter analyze --no-fatal-infos
+          flutter analyze lib
 
       - name: Get dependencies
         run: flutter pub get
