@@ -1,5 +1,8 @@
 name: Build Zynora APK
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
   push:
@@ -65,9 +68,21 @@ jobs:
         run: flutter build apk --release
         working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Upload APK
+      - name: Prepare direct APK download
+        run: cp "${PROJECT_DIR}/build/app/outputs/flutter-apk/app-release.apk" "${GITHUB_WORKSPACE}/Zynora.apk"
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Zynora-APK
-          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+          path: Zynora.apk
           if-no-files-found: error
+
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Zynora v1.0.0
+          files: Zynora.apk
+          fail_on_unmatched_files: true
+          make_latest: true
