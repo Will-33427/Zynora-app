@@ -20,7 +20,7 @@ jobs:
           test -f Zynora_Android_Dark_V2.zip
 
       - name: Install Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -57,10 +57,7 @@ jobs:
           from pathlib import Path
           p = Path("lib/main.dart")
           s = p.read_text(encoding="utf-8")
-          old = "border: Border.all(color: violet.withOpacity(.35))),"
-          new = "border: Border.all(color: violet.withOpacity(.35))),"
-          if old in s:
-              s = s.replace(old, new, 1)
+          s = s.replace("border: Border.all(color: violet.withOpacity(.35))),", "border: Border.all(color: violet.withOpacity(.35)),")
           s = s.replace("Colors.white45", "Colors.white54")
           p.write_text(s, encoding="utf-8")
           PY
