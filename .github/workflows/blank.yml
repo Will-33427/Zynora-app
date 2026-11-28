@@ -58,7 +58,7 @@ jobs:
           p = Path("lib/main.dart")
           s = p.read_text(encoding="utf-8")
           old = "border: Border.all(color: violet.withOpacity(.35))),"
-          new = "border: Border.all(color: violet.withOpacity(.35)))),"
+          new = "border: Border.all(color: violet.withOpacity(.35))),"
           if old in s:
               s = s.replace(old, new, 1)
           s = s.replace("Colors.white45", "Colors.white54")
