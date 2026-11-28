@@ -4,7 +4,7 @@ import re
 p = Path("lib/main.dart")
 s = p.read_text(encoding="utf-8")
 
-home = """class HomeContent extends StatelessWidget {
+home = r"""class HomeContent extends StatelessWidget {
   const HomeContent({super.key});
 
   @override
@@ -59,7 +59,7 @@ home = """class HomeContent extends StatelessWidget {
 
 """
 
-profile = """class MiniProfile extends StatelessWidget {
+profile = r"""class MiniProfile extends StatelessWidget {
   final String name;
   final int age;
   final int match;
