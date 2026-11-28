@@ -1,4 +1,3 @@
-
 name: Build Zynora APK
 
 on:
@@ -51,6 +50,23 @@ jobs:
           cd "$PROJECT_DIR"
           flutter create . --platforms=android --project-name=zynora
 
+      - name: Fix Dart source compatibility
+        run: |
+          cd "$PROJECT_DIR"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("lib/main.dart")
+          s = p.read_text(encoding="utf-8")
+          old = "border: Border.all(color: violet.withOpacity(.35))),"
+          new = "border: Border.all(color: violet.withOpacity(.35)))),"
+          if old in s:
+              s = s.replace(old, new, 1)
+          s = s.replace("Colors.white45", "Colors.white54")
+          p.write_text(s, encoding="utf-8")
+          PY
+          grep -n "withOpacity(.35)" lib/main.dart || true
+          grep -n "white45" lib/main.dart || true
+
       - name: Get dependencies
         run: flutter pub get
         working-directory: ${{ env.PROJECT_DIR }}
@@ -65,4 +81,3 @@ jobs:
           name: Zynora-APK
           path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
-          
