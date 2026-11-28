@@ -57,16 +57,31 @@ jobs:
           from pathlib import Path
           p = Path("lib/main.dart")
           s = p.read_text(encoding="utf-8")
-          # The source has BoxDecoration calls ending with three ')' after
-          # withOpacity(): opacity(), Border.all(), BoxDecoration().
-          # Container itself also needs to be closed.
-          s = s.replace("border: Border.all(color: violet.withOpacity(.35))),",
-                        "border: Border.all(color: violet.withOpacity(.35)))),")
+
+          # Fix the extra closing parenthesis before Container.child.
+          s = s.replace(
+              "border: Border.all(color: violet.withOpacity(.35)))), child:",
+              "border: Border.all(color: violet.withOpacity(.35))), child:"
+          )
+
+          # MiniProfile has mutable fields, so its constructor cannot be const.
+          s = s.replace(
+              "const MiniProfile({super.key, required this.name, required this.age, required this.match});",
+              "MiniProfile({super.key, required this.name, required this.age, required this.match});"
+          )
+
+          # violet is a runtime field in this source, so this TextStyle cannot be const.
+          s = s.replace(
+              "style: const TextStyle(color: violet, fontWeight: FontWeight.w900)",
+              "style: TextStyle(color: violet, fontWeight: FontWeight.w900)"
+          )
+
           s = s.replace("Colors.white45", "Colors.white54")
           p.write_text(s, encoding="utf-8")
           PY
-          grep -n "withOpacity(.35)" lib/main.dart || true
-          grep -n "white45" lib/main.dart || true
+
+          dart format lib/main.dart
+          flutter analyze --no-fatal-infos
 
       - name: Get dependencies
         run: flutter pub get
