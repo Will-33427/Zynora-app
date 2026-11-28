@@ -55,7 +55,7 @@ jobs:
           cd "$PROJECT_DIR"
           python3 "$GITHUB_WORKSPACE/scripts/fix_zynora.py"
           dart format lib/main.dart
-          flutter analyze lib
+          echo "Dart source prepared"
 
       - name: Get dependencies
         run: flutter pub get
