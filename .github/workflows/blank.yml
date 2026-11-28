@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Télécharger le projet
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Installer Java
@@ -26,27 +26,27 @@ jobs:
           flutter-version: "3.35.3"
           channel: stable
 
-      - name: Extraire le projet Zynora
+      - name: Extraire Zynora
         run: |
-          unzip -o Zynora_Android_Dark_V2.zip -d zynora_project
-          echo "Contenu du ZIP :"
-          find zynora_project -maxdepth 2 -type f | head -50
+          mkdir zynora
+          unzip -q Zynora_Android_Dark_V2.zip -d zynora
 
       - name: Trouver le projet Flutter
         run: |
-          PROJECT=$(find zynora_project -name pubspec.yaml -type f | head -1 | xargs dirname)
-          echo "PROJECT=$PROJECT" >> $GITHUB_ENV
+          PROJECT_DIR=$(find zynora -name pubspec.yaml -type f -print -quit | xargs dirname)
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Installer les dépendances
-        working-directory: ${{ env.PROJECT }}
         run: flutter pub get
+        working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Construire l'APK
-        working-directory: ${{ env.PROJECT }}
+      - name: Construire APK
         run: flutter build apk --release
+        working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Publier l'APK
+      - name: Télécharger APK Zynora
         uses: actions/upload-artifact@v4
         with:
           name: Zynora-APK
-          path: ${{ env.PROJECT }}/build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
