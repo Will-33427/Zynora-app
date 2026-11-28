@@ -11,10 +11,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Récupérer le dépôt
         uses: actions/checkout@v4
 
-      - name: Installer Java
+      - name: Installer Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -28,23 +28,30 @@ jobs:
 
       - name: Extraire Zynora
         run: |
+          rm -rf zynora
           mkdir zynora
           unzip -q Zynora_Android_Dark_V2.zip -d zynora
 
-      - name: Trouver le projet Flutter
+      - name: Trouver le projet
         run: |
           PROJECT_DIR=$(find zynora -name pubspec.yaml -type f -print -quit | xargs dirname)
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Projet trouvé : $PROJECT_DIR"
+
+      - name: Créer les fichiers Android Flutter
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          flutter create . --platforms=android --project-name=zynora
 
       - name: Installer les dépendances
+        working-directory: ${{ env.PROJECT_DIR }}
         run: flutter pub get
-        working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Construire APK
+      - name: Construire Zynora
+        working-directory: ${{ env.PROJECT_DIR }}
         run: flutter build apk --release
-        working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Télécharger APK Zynora
+      - name: Publier l'APK
         uses: actions/upload-artifact@v4
         with:
           name: Zynora-APK
