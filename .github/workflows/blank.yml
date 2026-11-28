@@ -57,7 +57,11 @@ jobs:
           from pathlib import Path
           p = Path("lib/main.dart")
           s = p.read_text(encoding="utf-8")
-          s = s.replace("border: Border.all(color: violet.withOpacity(.35)),", "border: Border.all(color: violet.withOpacity(.35))),")
+          # The source has BoxDecoration calls ending with three ')' after
+          # withOpacity(): opacity(), Border.all(), BoxDecoration().
+          # Container itself also needs to be closed.
+          s = s.replace("border: Border.all(color: violet.withOpacity(.35))),",
+                        "border: Border.all(color: violet.withOpacity(.35)))),")
           s = s.replace("Colors.white45", "Colors.white54")
           p.write_text(s, encoding="utf-8")
           PY
