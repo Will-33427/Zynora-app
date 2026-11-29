@@ -61,7 +61,7 @@ jobs:
             sed -i -E 's/applicationId ".*"/applicationId "cd.zynora.app"/' android/app/build.gradle
             sed -i -E 's/namespace ".*"/namespace "cd.zynora.app"/' android/app/build.gradle
           fi
-          sed -i -E 's/^version: .*/version: 1.0.1+2/' pubspec.yaml
+          sed -i -E 's/^version: .*/version: 1.1.0+3/' pubspec.yaml
           echo "Package: cd.zynora.app"
           echo "Version: 1.0.1+2"
 
@@ -69,6 +69,7 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           python3 "$GITHUB_WORKSPACE/scripts/fix_zynora.py"
+          python3 "$GITHUB_WORKSPACE/scripts/connect_supabase.py"
           dart format lib/main.dart
           echo "Dart source prepared"
 
@@ -77,7 +78,7 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: flutter build apk --release --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Prepare direct APK download
@@ -93,8 +94,8 @@ jobs:
       - name: Publish direct APK download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: Zynora v1.0.0
+          tag_name: v1.1.0
+          name: Zynora v1.1.0
           files: Zynora.apk
           fail_on_unmatched_files: true
           make_latest: true
