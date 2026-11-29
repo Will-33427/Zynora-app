@@ -163,9 +163,6 @@ if state_marker not in s:
 state_fields = """class _LoginPageState extends State<LoginPage> {
   final TextEditingController _identifierController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  bool isEmailMode = true;
-  bool loading = false;
-
   Future<void> _showPhoneOtpConfirmation(String phone) async {
     final otpController = TextEditingController();
     try {
@@ -218,8 +215,36 @@ state_fields = """class _LoginPageState extends State<LoginPage> {
 if "final TextEditingController _identifierController" not in s:
     s = s.replace(state_marker, state_fields, 1)
 
-# HomePage has no const constructor in the supplied UI project.
-s = s.replace("const HomePage()", "HomePage()")
+# Add missing login flags without duplicating fields already present in the original UI.
+state_start = s.find(state_marker)
+if state_start >= 0:
+    state_end = s.find("\\n}", state_start)
+    state_body = s[state_start:state_end if state_end >= 0 else len(s)]
+    missing = []
+    if not re.search(r"\\bbool\\s+isEmailMode\\b", state_body):
+        missing.append("  bool isEmailMode = true;")
+    if not re.search(r"\\bbool\\s+loading\\b", state_body):
+        missing.append("  bool loading = false;")
+    if missing:
+        insert_at = s.find("{", state_start) + 1
+        s = s[:insert_at] + "\\n" + "\\n".join(missing) + s[insert_at:]
+
+# Provide the missing HomePage as a wrapper around the existing HomeContent.
+if not re.search(r"class\\s+HomePage\\s+extends\\s+", s):
+    s += """
+\\n
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(body: HomeContent());
+  }
+}
+"""
+
+# Use the const constructor defined above.
+s = s.replace("HomePage()", "const HomePage()")
 
 s = s.replace("Création de compte bientôt disponible.", "Compte créé avec succès.")
 s = s.replace("onPressed: () => _toast(context, 'Compte créé avec succès.')", "onPressed: createAccount")
