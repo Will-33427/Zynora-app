@@ -243,6 +243,7 @@ forgot = r'''Future<void> forgotPassword() async {
     otpController.dispose();
     newPasswordController.dispose();
   }
+'''
 
 if "Future<void> forgotPassword() async" not in s:
     idx = s.find("Future<void> enter() async")
