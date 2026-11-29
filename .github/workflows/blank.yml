@@ -85,7 +85,8 @@ jobs:
 
       - name: Get dependencies
         run: |
-          flutter pub add image_picker:^1.2.0 jitsi_meet_flutter_sdk:^13.3.4
+          flutter pub add image_picker:^1.2.0
+          flutter pub add jitsi_meet_flutter_sdk:^13.3.4
           flutter pub get
         working-directory: ${{ env.PROJECT_DIR }}
 
