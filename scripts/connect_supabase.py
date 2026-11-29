@@ -155,6 +155,72 @@ if "Future<void> createAccount() async" not in s:
     else:
         print("WARNING: enter() not found; createAccount not inserted.")
 
+
+# Ensure the login state owns the fields used by the authentication methods.
+state_marker = "class _LoginPageState extends State<LoginPage> {"
+if state_marker not in s:
+    raise SystemExit("Login state class not found; refusing to apply an unsafe patch.")
+state_fields = """class _LoginPageState extends State<LoginPage> {
+  final TextEditingController _identifierController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  bool isEmailMode = true;
+  bool loading = false;
+
+  Future<void> _showPhoneOtpConfirmation(String phone) async {
+    final otpController = TextEditingController();
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Confirmer le numéro'),
+          content: TextField(
+            controller: otpController,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Code reçu par SMS'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final token = otpController.text.trim();
+                if (token.isEmpty) return;
+                try {
+                  await Supabase.instance.client.auth.verifyOTP(
+                    phone: phone,
+                    token: token,
+                    type: OtpType.sms,
+                  );
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  if (!mounted) return;
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => HomePage()),
+                    (route) => false,
+                  );
+                } on AuthException catch (e) {
+                  _toast(context, e.message);
+                } catch (_) {
+                  _toast(context, 'Code SMS invalide.');
+                }
+              },
+              child: const Text('Confirmer'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      otpController.dispose();
+    }
+  }
+"""
+if "final TextEditingController _identifierController" not in s:
+    s = s.replace(state_marker, state_fields, 1)
+
+# HomePage has no const constructor in the supplied UI project.
+s = s.replace("const HomePage()", "HomePage()")
+
 s = s.replace("Création de compte bientôt disponible.", "Compte créé avec succès.")
 s = s.replace("onPressed: () => _toast(context, 'Compte créé avec succès.')", "onPressed: createAccount")
 s = s.replace('onPressed: () => _toast(context, "Compte créé avec succès.")', 'onPressed: createAccount')
