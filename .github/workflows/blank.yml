@@ -52,6 +52,13 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           flutter create . --platforms=android --project-name=zynora
+          # Use a fresh package ID so Android does not reject the APK because
+          # of a signature/package conflict with an older Zynora build.
+          sed -i -E 's/applicationId = ".*"/applicationId = "cd.zynora.app"/' android/app/build.gradle.kts
+          sed -i -E 's/namespace = ".*"/namespace = "cd.zynora.app"/' android/app/build.gradle.kts
+          sed -i -E 's/^version: .*/version: 1.0.1+2/' pubspec.yaml
+          echo "Package: cd.zynora.app"
+          echo "Version: 1.0.1+2"
 
       - name: Fix Dart source compatibility
         run: |
