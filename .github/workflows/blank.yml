@@ -73,11 +73,24 @@ jobs:
             sed -i -E 's/minSdkVersion .*/minSdkVersion 26/' android/app/build.gradle || true
             sed -i -E 's/compileSdkVersion .*/compileSdkVersion 36/' android/app/build.gradle || true
           fi
-          # Jitsi declares its own application label; allow Zynora to keep its label.
-          if [ -f android/app/src/main/AndroidManifest.xml ]; then
-            sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">#' android/app/src/main/AndroidManifest.xml || true
-            sed -i 's#<application android:label="#<application tools:replace="android:label" android:label="#' android/app/src/main/AndroidManifest.xml || true
-          fi
+          # Jitsi declares its own application label; add the manifest merger override safely.
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          android_ns = "http://schemas.android.com/apk/res/android"
+          tools_ns = "http://schemas.android.com/tools"
+          ET.register_namespace("android", android_ns)
+          ET.register_namespace("tools", tools_ns)
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          application = root.find("application")
+          if application is None:
+              raise SystemExit("AndroidManifest.xml has no application element")
+          application.set(f"{{{tools_ns}}}replace", "android:label")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          PY
 
       - name: Verify Android configuration
         run: |
