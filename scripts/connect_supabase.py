@@ -218,19 +218,19 @@ if "final TextEditingController _identifierController" not in s:
 # Add missing login flags without duplicating fields already present in the original UI.
 state_start = s.find(state_marker)
 if state_start >= 0:
-    state_end = s.find("\\n}", state_start)
+    state_end = s.find("\n}", state_start)
     state_body = s[state_start:state_end if state_end >= 0 else len(s)]
     missing = []
-    if not re.search(r"\\bbool\\s+isEmailMode\\b", state_body):
+    if not re.search(r"\bbool\s+isEmailMode\b", state_body):
         missing.append("  bool isEmailMode = true;")
-    if not re.search(r"\\bbool\\s+loading\\b", state_body):
+    if not re.search(r"\bbool\s+loading\b", state_body):
         missing.append("  bool loading = false;")
     if missing:
         insert_at = s.find("{", state_start) + 1
-        s = s[:insert_at] + "\\n" + "\\n".join(missing) + s[insert_at:]
+        s = s[:insert_at] + "\n" + "\n".join(missing) + s[insert_at:]
 
 # Provide the missing HomePage as a wrapper around the existing HomeContent.
-if not re.search(r"class\\s+HomePage\\s+extends\\s+", s):
+if not re.search(r"class\s+HomePage\s+extends\s+", s):
     s += """
 \\n
 class HomePage extends StatelessWidget {
@@ -244,7 +244,7 @@ class HomePage extends StatelessWidget {
 """
 
 # Use the const constructor defined above.
-s = s.replace("HomePage()", "const HomePage()")
+s = re.sub(r"(?<!const )\\bHomePage\\(\\)", "const HomePage()", s)
 
 s = s.replace("Création de compte bientôt disponible.", "Compte créé avec succès.")
 s = s.replace("onPressed: () => _toast(context, 'Compte créé avec succès.')", "onPressed: createAccount")
