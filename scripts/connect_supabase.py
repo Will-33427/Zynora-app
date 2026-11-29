@@ -4,7 +4,17 @@ import re
 p = Path("lib/main.dart")
 s = p.read_text(encoding="utf-8")
 
-# Supabase import
+pubspec = Path("pubspec.yaml")
+if pubspec.exists():
+    y = pubspec.read_text(encoding="utf-8")
+    if "supabase_flutter:" not in y:
+        if "dependencies:\n" in y:
+            y = y.replace("dependencies:\n", "dependencies:\n  supabase_flutter: ^2.9.1\n", 1)
+        else:
+            y += "\ndependencies:\n  supabase_flutter: ^2.9.1\n"
+        pubspec.write_text(y, encoding="utf-8")
+        print("Added supabase_flutter dependency.")
+
 if "package:supabase_flutter/supabase_flutter.dart" not in s:
     imports = re.search(r"(import .*?;\n)+", s)
     if imports:
@@ -12,7 +22,6 @@ if "package:supabase_flutter/supabase_flutter.dart" not in s:
     else:
         s = "import 'package:supabase_flutter/supabase_flutter.dart';\n" + s
 
-# Initialize Supabase before the app starts. Keep the original runApp body.
 if "Supabase.initialize(" not in s:
     m = re.search(r"void main\(\)\s*\{", s)
     if m:
@@ -42,7 +51,6 @@ if "Supabase.initialize(" not in s:
     else:
         print("WARNING: main() not found; leaving startup unchanged.")
 
-# Replace enter() using brace counting so formatting differences do not matter.
 def replace_method(source, signature, replacement):
     start = source.find(signature)
     if start < 0:
@@ -75,7 +83,6 @@ enter = r'''Future<void> enter() async {
       _toast(context, 'Numéro de téléphone invalide.');
       return;
     }
-
     setState(() => loading = true);
     try {
       final result = isEmailMode
@@ -83,7 +90,6 @@ enter = r'''Future<void> enter() async {
               email: value, password: password)
           : await Supabase.instance.client.auth.signInWithPassword(
               phone: value, password: password);
-
       if (result.session == null) {
         _toast(context, 'Connexion non confirmée.');
         return;
@@ -104,7 +110,6 @@ enter = r'''Future<void> enter() async {
 s, ok = replace_method(s, "Future<void> enter() async", enter)
 print("enter:", "patched" if ok else "not found")
 
-# Real account creation.
 create = r'''Future<void> createAccount() async {
     final value = _identifierController.text.trim();
     final password = _passwordController.text;
@@ -119,7 +124,6 @@ create = r'''Future<void> createAccount() async {
               email: value, password: password)
           : await Supabase.instance.client.auth.signUp(
               phone: value, password: password);
-
       if (!mounted) return;
       if (result.session != null) {
         Navigator.of(context).pushAndRemoveUntil(
@@ -153,10 +157,12 @@ s = s.replace("Création de compte bientôt disponible.", "Compte créé avec su
 s = s.replace("onPressed: () => _toast(context, 'Compte créé avec succès.')", "onPressed: createAccount")
 s = s.replace('onPressed: () => _toast(context, "Compte créé avec succès.")', 'onPressed: createAccount')
 
-# Make startup restore a real Supabase session when the app already has one.
 if "auth.currentSession" not in s:
-    s = s.replace("home: const LoginPage(),",
-                  "home: Supabase.instance.client.auth.currentSession == null ? const LoginPage() : const HomePage(),", 1)
+    s = s.replace(
+        "home: const LoginPage(),",
+        "home: Supabase.instance.client.auth.currentSession == null ? const LoginPage() : const HomePage(),",
+        1,
+    )
 
 p.write_text(s, encoding="utf-8")
 print("Supabase patch completed.")
