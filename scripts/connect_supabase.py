@@ -131,9 +131,11 @@ create = r'''Future<void> createAccount() async {
           (route) => false,
         );
       } else {
-        _toast(context, isEmailMode
-            ? 'Compte créé. Vérifie ton email.'
-            : 'Compte créé. Confirme le code SMS.');
+        if (isEmailMode) {
+          _toast(context, 'Compte créé. Vérifie ton email.');
+        } else if (mounted) {
+          await _showPhoneOtpConfirmation(value);
+        }
       }
     } on AuthException catch (e) {
       _toast(context, e.message);
@@ -164,5 +166,126 @@ if "auth.currentSession" not in s:
         1,
     )
 
+
+# Password recovery and phone OTP confirmation.
+forgot = r'''Future<void> forgotPassword() async {
+    final value = _identifierController.text.trim();
+    if (isEmailMode) {
+      if (value.isEmpty || !RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+
+print("Supabase patch completed.")
+).hasMatch(value)) {
+        _toast(context, 'Entre une adresse email valide.');
+        return;
+      }
+      try {
+        await Supabase.instance.client.auth.resetPasswordForEmail(value);
+        _toast(context, 'Un lien de réinitialisation a été envoyé par email.');
+      } on AuthException catch (e) {
+        _toast(context, e.message);
+      } catch (_) {
+        _toast(context, 'Impossible d’envoyer le lien.');
+      }
+      return;
+    }
+    if (value.isEmpty || value.replaceAll(RegExp(r'[^0-9+]'), '').length < 8) {
+      _toast(context, 'Entre un numéro de téléphone valide.');
+      return;
+    }
+    try {
+      await Supabase.instance.client.auth.signInWithOtp(phone: value, shouldCreateUser: false);
+      if (!mounted) return;
+      await _showPhonePasswordReset(value);
+    } on AuthException catch (e) {
+      _toast(context, e.message);
+    } catch (_) {
+      _toast(context, 'Impossible d’envoyer le code SMS.');
+    }
+  }
+
+  Future<void> _showPhonePasswordReset(String phone) async {
+    final otpController = TextEditingController();
+    final newPasswordController = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Réinitialiser le mot de passe'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Entre le code reçu par SMS puis ton nouveau mot de passe.'),
+            const SizedBox(height: 12),
+            TextField(controller: otpController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Code SMS')),
+            const SizedBox(height: 8),
+            TextField(controller: newPasswordController, obscureText: true, decoration: const InputDecoration(labelText: 'Nouveau mot de passe')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+          ElevatedButton(
+            onPressed: () async {
+              final otp = otpController.text.trim();
+              final newPassword = newPasswordController.text;
+              if (otp.length < 4 || newPassword.length < 6) {
+                _toast(context, 'Code invalide ou mot de passe trop court.');
+                return;
+              }
+              try {
+                await Supabase.instance.client.auth.verifyOTP(phone: phone, token: otp, type: OtpType.sms);
+                await Supabase.instance.client.auth.updateUser(UserAttributes(password: newPassword));
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+                _toast(context, 'Mot de passe modifié avec succès.');
+              } on AuthException catch (e) {
+                _toast(context, e.message);
+              } catch (_) {
+                _toast(context, 'Impossible de modifier le mot de passe.');
+              }
+            },
+            child: const Text('Valider'),
+          ),
+        ],
+      ),
+    );
+    otpController.dispose();
+    newPasswordController.dispose();
+  }
+
+  Future<void> _showPhoneOtpConfirmation(String phone) async {
+    final otpController = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Confirmer ton numéro'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Entre le code reçu par SMS pour confirmer ton numéro.'),
+          const SizedBox(height: 12),
+          TextField(controller: otpController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Code SMS')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Plus tard')),
+          ElevatedButton(
+            onPressed: () async {
+              try {
+                final result = await Supabase.instance.client.auth.verifyOTP(phone: phone, token: otpController.text.trim(), type: OtpType.sms);
+                if (result.session != null && mounted) {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const HomePage()), (route) => false);
+                } else {
+                  _toast(context, 'Code incorrect ou expiré.');
+                }
+              } on AuthException catch (e) {
+                _toast(context, e.message);
+              } catch (_) {
+                _toast(context, 'Impossible de confirmer le numéro.');
+              }
+            },
+            child: const Text('Confirmer'),
+          ),
+        ],
+      ),
+    );
+    otpController.dispose();
+  }
+'''
 p.write_text(s, encoding="utf-8")
 print("Supabase patch completed.")
