@@ -171,9 +171,7 @@ if "auth.currentSession" not in s:
 forgot = r'''Future<void> forgotPassword() async {
     final value = _identifierController.text.trim();
     if (isEmailMode) {
-      if (value.isEmpty || !RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+
-print("Supabase patch completed.")
-).hasMatch(value)) {
+      if (value.isEmpty || !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value)) {
         _toast(context, 'Entre une adresse email valide.');
         return;
       }
@@ -209,16 +207,13 @@ print("Supabase patch completed.")
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Réinitialiser le mot de passe'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Entre le code reçu par SMS puis ton nouveau mot de passe.'),
-            const SizedBox(height: 12),
-            TextField(controller: otpController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Code SMS')),
-            const SizedBox(height: 8),
-            TextField(controller: newPasswordController, obscureText: true, decoration: const InputDecoration(labelText: 'Nouveau mot de passe')),
-          ],
-        ),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Entre le code reçu par SMS puis ton nouveau mot de passe.'),
+          const SizedBox(height: 12),
+          TextField(controller: otpController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Code SMS')),
+          const SizedBox(height: 8),
+          TextField(controller: newPasswordController, obscureText: true, decoration: const InputDecoration(labelText: 'Nouveau mot de passe')),
+        ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
           ElevatedButton(
@@ -249,43 +244,19 @@ print("Supabase patch completed.")
     newPasswordController.dispose();
   }
 
-  Future<void> _showPhoneOtpConfirmation(String phone) async {
-    final otpController = TextEditingController();
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Confirmer ton numéro'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Entre le code reçu par SMS pour confirmer ton numéro.'),
-          const SizedBox(height: 12),
-          TextField(controller: otpController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Code SMS')),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Plus tard')),
-          ElevatedButton(
-            onPressed: () async {
-              try {
-                final result = await Supabase.instance.client.auth.verifyOTP(phone: phone, token: otpController.text.trim(), type: OtpType.sms);
-                if (result.session != null && mounted) {
-                  Navigator.of(context).pop();
-                  Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const HomePage()), (route) => false);
-                } else {
-                  _toast(context, 'Code incorrect ou expiré.');
-                }
-              } on AuthException catch (e) {
-                _toast(context, e.message);
-              } catch (_) {
-                _toast(context, 'Impossible de confirmer le numéro.');
-              }
-            },
-            child: const Text('Confirmer'),
-          ),
-        ],
-      ),
-    );
-    otpController.dispose();
-  }
-'''
+if "Future<void> forgotPassword() async" not in s:
+    idx = s.find("Future<void> enter() async")
+    if idx >= 0:
+        s = s[:idx] + forgot + "\n" + s[idx:]
+
+if "forgotPassword" in s and "Mot de passe oublié ?" not in s:
+    start = s.find("class LoginPage")
+    end = s.find("class HomePage", start if start >= 0 else 0)
+    section = s[start:end] if start >= 0 and end >= 0 else ""
+    pos = section.find("return Scaffold(")
+    if pos >= 0:
+        global_pos = start + pos + len("return Scaffold(")
+        s = s[:global_pos] + "\n      floatingActionButton: TextButton(onPressed: forgotPassword, child: const Text('Mot de passe oublié ?')), " + s[global_pos:]
+
 p.write_text(s, encoding="utf-8")
 print("Supabase patch completed.")
