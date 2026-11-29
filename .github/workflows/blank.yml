@@ -66,12 +66,17 @@ jobs:
           echo "Version: 1.1.0+3"
           # Jitsi Meet SDK needs modern Android settings.
           if [ -f android/app/build.gradle.kts ]; then
-            sed -i -E 's/minSdk = [0-9]+/minSdk = 26/' android/app/build.gradle.kts || true
-            sed -i -E 's/compileSdk = [0-9]+/compileSdk = 35/' android/app/build.gradle.kts || true
+            sed -i -E 's/minSdk = .*/minSdk = 26/' android/app/build.gradle.kts || true
+            sed -i -E 's/compileSdk = .*/compileSdk = 35/' android/app/build.gradle.kts || true
           fi
           if [ -f android/app/build.gradle ]; then
-            sed -i -E 's/minSdkVersion [0-9]+/minSdkVersion 26/' android/app/build.gradle || true
-            sed -i -E 's/compileSdkVersion [0-9]+/compileSdkVersion 35/' android/app/build.gradle || true
+            sed -i -E 's/minSdkVersion .*/minSdkVersion 26/' android/app/build.gradle || true
+            sed -i -E 's/compileSdkVersion .*/compileSdkVersion 35/' android/app/build.gradle || true
+          fi
+          # Jitsi declares its own application label; allow Zynora to keep its label.
+          if [ -f android/app/src/main/AndroidManifest.xml ]; then
+            sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">#' android/app/src/main/AndroidManifest.xml || true
+            sed -i 's#<application android:label="#<application tools:replace="android:label" android:label="#' android/app/src/main/AndroidManifest.xml || true
           fi
 
       - name: Fix Dart source compatibility
