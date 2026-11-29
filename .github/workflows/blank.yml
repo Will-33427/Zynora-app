@@ -63,18 +63,29 @@ jobs:
           fi
           sed -i -E 's/^version: .*/version: 1.1.0+3/' pubspec.yaml
           echo "Package: cd.zynora.app"
-          echo "Version: 1.0.1+2"
+          echo "Version: 1.1.0+3"
+          # Jitsi Meet SDK needs modern Android settings.
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i -E 's/minSdk = [0-9]+/minSdk = 26/' android/app/build.gradle.kts || true
+            sed -i -E 's/compileSdk = [0-9]+/compileSdk = 35/' android/app/build.gradle.kts || true
+          fi
+          if [ -f android/app/build.gradle ]; then
+            sed -i -E 's/minSdkVersion [0-9]+/minSdkVersion 26/' android/app/build.gradle || true
+            sed -i -E 's/compileSdkVersion [0-9]+/compileSdkVersion 35/' android/app/build.gradle || true
+          fi
 
       - name: Fix Dart source compatibility
         run: |
           cd "$PROJECT_DIR"
           python3 "$GITHUB_WORKSPACE/scripts/fix_zynora.py"
           python3 "$GITHUB_WORKSPACE/scripts/connect_supabase.py"
+          python3 "$GITHUB_WORKSPACE/scripts/add_social_features.py"
           dart format lib/main.dart
           echo "Dart source prepared"
 
       - name: Get dependencies
-        run: flutter pub get
+        run: flutter pub add image_picker:^1.2.0 jitsi_meet_flutter_sdk:^13.3.4
+          flutter pub get
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Build release APK
