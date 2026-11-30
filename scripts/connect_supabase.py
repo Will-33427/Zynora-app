@@ -22,13 +22,35 @@ if "package:supabase_flutter/supabase_flutter.dart" not in s:
     else:
         s = "import 'package:supabase_flutter/supabase_flutter.dart';\n" + s
 
+# Safely replace the original Flutter main() function with an async Supabase-aware main().
 if "Supabase.initialize(" not in s:
-    m = re.search(r"void main\(\)\s*\{", s)
-    if m:
-        s = s[:m.start()] + """Future<void> main() async {
+    main_match = re.search(r"void main\(\)\s*(?:=>\s*([^;]+);|\{)", s)
+    if main_match:
+        start = main_match.start()
+        if main_match.group(1):
+            body = "  " + main_match.group(1).strip() + ";"
+            end = main_match.end()
+        else:
+            brace = s.find("{", main_match.start())
+            depth = 0
+            end = None
+            for i in range(brace, len(s)):
+                if s[i] == "{":
+                    depth += 1
+                elif s[i] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        end = i + 1
+                        break
+            if end is None:
+                raise SystemExit("Could not safely locate the end of main(); refusing to patch.")
+            body = s[brace + 1:end - 1].strip()
+
+        new_main = """Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+
   if (supabaseUrl.isEmpty || supabaseAnonKey.isEmpty) {
     runApp(const MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -46,35 +68,18 @@ if "Supabase.initialize(" not in s:
     ));
     return;
   }
-  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
-""" + s[m.end():]
+
+  await Supabase.initialize(
+    url: supabaseUrl,
+    anonKey: supabaseAnonKey,
+  );
+
+  BODY_PLACEHOLDER
+}"""
+        new_main = new_main.replace("BODY_PLACEHOLDER", body)
+        s = s[:start] + new_main + s[end:]
     else:
-        # Some Flutter templates use an arrow-form main:
-        #   void main() => runApp(const MyApp());
-        arrow = re.search(r"void main\(\)\s*=>\s*(.*?);\s*$", s, re.S)
-        if arrow:
-            expression = arrow.group(1).strip()
-            s = s[:arrow.start()] + """Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-  const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
-  if (supabaseUrl.isEmpty || supabaseAnonKey.isEmpty) {
-    runApp(const MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        body: Center(
-          child: Text('Configuration Supabase manquante.'),
-        ),
-      ),
-    ));
-    return;
-  }
-  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
-  """ + expression + """
-}
-""" + s[arrow.end():]
-        else:
-            print("WARNING: main() not found; leaving startup unchanged.")
+        print("WARNING: main() not found; leaving startup unchanged.")
 
 def replace_method(source, signature, replacement):
     start = source.find(signature)
