@@ -121,6 +121,21 @@ jobs:
           flutter pub add image_picker:^1.2.0
           flutter pub add jitsi_meet_flutter_sdk:^13.3.4
           flutter pub get
+          # Align Jitsi's Android module with the app compile SDK.
+          JITSI_GRADLE=$(find "$HOME/.pub-cache" -path "*/jitsi_meet_flutter_sdk-13.3.4/android/build.gradle" -print -quit)
+          if [ -n "$JITSI_GRADLE" ]; then
+            sed -i -E 's/compileSdk(Version)?[[:space:]]+34/compileSdk 36/g; s/compileSdk[[:space:]]*=[[:space:]]*34/compileSdk = 36/g' "$JITSI_GRADLE"
+            echo "Patched Jitsi compile SDK: $JITSI_GRADLE"
+          else
+            echo "Jitsi Android Gradle file not found"
+            exit 1
+          fi
+          # R8 needs the Kotlin Parcelize runtime used by the Giphy/Jitsi dependency.
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i '/dependencies {/a\    implementation("org.jetbrains.kotlin:kotlin-parcelize-runtime:2.1.0")' android/app/build.gradle.kts
+          else
+            sed -i '/dependencies {/a\    implementation "org.jetbrains.kotlin:kotlin-parcelize-runtime:2.1.0"' android/app/build.gradle
+          fi
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Build release APK
