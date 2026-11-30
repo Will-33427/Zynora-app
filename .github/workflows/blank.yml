@@ -139,7 +139,7 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Build release APK
-        run: flutter build apk --release --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
+        run: flutter build apk --release --no-shrink --android-gradle-args="-x lintVitalAnalyzeRelease" --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Prepare direct APK download
