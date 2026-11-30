@@ -49,7 +49,32 @@ if "Supabase.initialize(" not in s:
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
 """ + s[m.end():]
     else:
-        print("WARNING: main() not found; leaving startup unchanged.")
+        # Some Flutter templates use an arrow-form main:
+        #   void main() => runApp(const MyApp());
+        arrow = re.search(r"void main\(\)\s*=>\s*(.*?);\s*$", s, re.S)
+        if arrow:
+            expression = arrow.group(1).strip()
+            s = s[:arrow.start()] + """Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  if (supabaseUrl.isEmpty || supabaseAnonKey.isEmpty) {
+    runApp(const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        body: Center(
+          child: Text('Configuration Supabase manquante.'),
+        ),
+      ),
+    ));
+    return;
+  }
+  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+  """ + expression + """
+}
+""" + s[arrow.end():]
+        else:
+            print("WARNING: main() not found; leaving startup unchanged.")
 
 def replace_method(source, signature, replacement):
     start = source.find(signature)
