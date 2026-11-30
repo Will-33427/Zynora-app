@@ -244,7 +244,7 @@ class HomePage extends StatelessWidget {
 """
 
 # Use the const constructor defined above.
-s = re.sub(r"(?<!const )\\bHomePage\\(\\)", "const HomePage()", s)
+s = re.sub(r"(?<!const )\bHomePage\(\)", "const HomePage()", s)
 
 s = s.replace("Création de compte bientôt disponible.", "Compte créé avec succès.")
 s = s.replace("onPressed: () => _toast(context, 'Compte créé avec succès.')", "onPressed: createAccount")
