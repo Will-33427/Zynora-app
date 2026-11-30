@@ -232,7 +232,6 @@ if state_start >= 0:
 # Provide the missing HomePage as a wrapper around the existing HomeContent.
 if not re.search(r"class\s+HomePage\s+extends\s+", s):
     s += """
-\\n
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
