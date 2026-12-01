@@ -153,6 +153,20 @@ EOF
           fi
         working-directory: ${{ env.PROJECT_DIR }}
 
+      - name: Disable known Android Lint crash
+        run: |
+          cat >> "$PROJECT_DIR/android/build.gradle" <<'EOF'
+
+          // CI workaround for image_picker_android lintVitalAnalyzeRelease detector crash.
+          subprojects {
+              tasks.configureEach { task ->
+                  if (task.name == "lintVitalAnalyzeRelease") {
+                      task.enabled = false
+                  }
+              }
+          }
+          EOF
+
       - name: Build release APK
         run: flutter build apk --release --no-shrink --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
         working-directory: ${{ env.PROJECT_DIR }}
