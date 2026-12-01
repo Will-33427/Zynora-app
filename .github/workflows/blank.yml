@@ -77,7 +77,7 @@ jobs:
           source = manifest.read_text()
           if "xmlns:tools=" not in source:
               source, count = re.subn(
-                  r'<manifest\\b',
+                  r'<manifest\b',
                   '<manifest xmlns:tools="http://schemas.android.com/tools"',
                   source,
                   count=1
@@ -85,7 +85,7 @@ jobs:
               assert count == 1, "Could not add tools namespace to AndroidManifest.xml"
           if 'tools:replace="android:label"' not in source:
               source, count = re.subn(
-                  r'<application\\b',
+                  r'<application\b',
                   '<application tools:replace="android:label"',
                   source,
                   count=1
