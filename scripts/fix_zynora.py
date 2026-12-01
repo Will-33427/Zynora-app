@@ -118,6 +118,110 @@ class _HomeContentState extends State<HomeContent> {
     );
   }
 
+  void _openPersonalityMatch() {
+    final questions = <String, List<String>>{
+      'Ton week-end idéal ?': ['Sortir et rencontrer du monde', 'Rester tranquille', 'Découvrir un nouvel endroit'],
+      'Ta façon de communiquer ?': ['Appels et messages', 'Messages surtout', 'Selon mon humeur'],
+      'Ce qui compte le plus ?': ['Humour et spontanéité', 'Confiance et écoute', 'Ambition et projets'],
+      'Ta vibe préférée ?': ['Hype et aventure', 'Chill et douceur', 'Créativité et découverte'],
+    };
+    final answers = <String, String>{};
+    showDialog(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: const Color(0xFF160B24),
+          title: const Text('Match de personnalité 💜'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView(
+              shrinkWrap: true,
+              children: questions.entries.map((entry) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ...entry.value.map((choice) => RadioListTile<String>(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(choice, style: const TextStyle(fontSize: 13)),
+                    value: choice,
+                    groupValue: answers[entry.key],
+                    onChanged: (value) => setDialogState(() => answers[entry.key] = value!),
+                  )),
+                  const Divider(color: Colors.white12),
+                ],
+              )).toList(),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Plus tard')),
+            FilledButton(
+              onPressed: answers.length == questions.length ? () {
+                Navigator.pop(dialogContext);
+                showDialog(
+                  context: context,
+                  builder: (resultContext) => AlertDialog(
+                    backgroundColor: const Color(0xFF160B24),
+                    title: const Text('Ton profil de personnalité ✨'),
+                    content: const Text('Ton profil est prêt ! Zynora pourra comparer tes réponses avec celles des autres membres lorsque les profils seront connectés.'),
+                    actions: [TextButton(onPressed: () => Navigator.pop(resultContext), child: const Text('Compris'))],
+                  ),
+                );
+              } : null,
+              child: const Text('Voir mon profil'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openChallenges() {
+    final challenges = <String>[
+      'Envoie un compliment sincère à quelqu’un 💜',
+      'Découvre un profil qui partage tes centres d’intérêt 🔎',
+      'Réponds à une question pour mieux te présenter ✨',
+      'Partage ta Vibe du jour 🎭',
+    ];
+    final completed = <int>{};
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF12091B),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Zynora Challenges 🏆', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 6),
+                Text('\${completed.length}/\${challenges.length} défis cochés • \${completed.length * 10} XP affichés',
+                  style: const TextStyle(color: Color(0xFFCE9BFF))),
+                const SizedBox(height: 14),
+                ...List.generate(challenges.length, (i) => CheckboxListTile(
+                  value: completed.contains(i),
+                  activeColor: const Color(0xFFB44CFF),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(challenges[i], style: const TextStyle(fontSize: 14)),
+                  subtitle: const Text('+10 XP', style: TextStyle(color: Colors.white54)),
+                  onChanged: (value) => setSheetState(() {
+                    if (value == true) { completed.add(i); } else { completed.remove(i); }
+                  }),
+                )),
+                const SizedBox(height: 8),
+                const Text('Les XP sont une démonstration locale : ils ne sont pas encore enregistrés sur un compte.',
+                  style: TextStyle(color: Colors.white54, fontSize: 11)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _featureCard({required IconData icon, required String title, required String subtitle, required VoidCallback onTap}) {
     return InkWell(
       onTap: onTap,
@@ -202,6 +306,20 @@ class _HomeContentState extends State<HomeContent> {
           title: 'Mini-jeux à deux',
           subtitle: 'Questions, défis et moments fun',
           onTap: _openGames,
+        ),
+        const SizedBox(height: 12),
+        _featureCard(
+          icon: Icons.favorite_rounded,
+          title: 'Match de personnalité',
+          subtitle: 'Découvre ton profil et tes affinités',
+          onTap: _openPersonalityMatch,
+        ),
+        const SizedBox(height: 12),
+        _featureCard(
+          icon: Icons.emoji_events_rounded,
+          title: 'Zynora Challenges',
+          subtitle: 'Défis quotidiens et XP',
+          onTap: _openChallenges,
         ),
         const SizedBox(height: 22),
         const Text('Profils pour vous', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
