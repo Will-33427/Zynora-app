@@ -155,17 +155,32 @@ EOF
 
       - name: Disable known Android Lint crash
         run: |
-          cat >> "$PROJECT_DIR/android/build.gradle" <<'EOF'
+          if [ -f "$PROJECT_DIR/android/build.gradle.kts" ]; then
+            cat >> "$PROJECT_DIR/android/build.gradle.kts" <<'EOF'
 
-          // CI workaround for image_picker_android lintVitalAnalyzeRelease detector crash.
-          subprojects {
-              tasks.configureEach { task ->
-                  if (task.name == "lintVitalAnalyzeRelease") {
-                      task.enabled = false
-                  }
-              }
-          }
-          EOF
+allprojects {
+    tasks.configureEach {
+        if (name == "lintVitalAnalyzeRelease") {
+            enabled = false
+        }
+    }
+}
+EOF
+          elif [ -f "$PROJECT_DIR/android/build.gradle" ]; then
+            cat >> "$PROJECT_DIR/android/build.gradle" <<'EOF'
+
+subprojects {
+    tasks.configureEach { task ->
+        if (task.name == "lintVitalAnalyzeRelease") {
+            task.enabled = false
+        }
+    }
+}
+EOF
+          else
+            echo "Android root Gradle file not found"
+            exit 1
+          fi
 
       - name: Build release APK
         run: flutter build apk --release --no-shrink --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
