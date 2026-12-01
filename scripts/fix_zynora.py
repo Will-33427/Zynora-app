@@ -154,6 +154,12 @@ class _HomeContentState extends State<HomeContent> {
     );
   }
 
+  void _toast(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(
@@ -272,6 +278,69 @@ profile = r"""class MiniProfile extends StatelessWidget {
 """
 
 s = re.sub(r'class HomeContent extends (?:StatelessWidget|StatefulWidget)\s*\{.*\Z', home + profile, s, count=1, flags=re.S)
+
+
+# Keep the four navigation destinations available after replacing HomeContent.
+s += r"""
+ 
+class Discover extends StatelessWidget {
+  const Discover({super.key});
+  @override
+  Widget build(BuildContext context) => const _ZynoraSimplePage(
+    title: 'Découvrir', subtitle: 'Découvre de nouveaux profils sur Zynora.',
+    icon: Icons.explore_rounded,
+  );
+}
+
+class Messages extends StatelessWidget {
+  const Messages({super.key});
+  @override
+  Widget build(BuildContext context) => const _ZynoraSimplePage(
+    title: 'Messages', subtitle: 'Tes conversations apparaîtront ici.',
+    icon: Icons.chat_bubble_outline_rounded,
+  );
+}
+
+class Likes extends StatelessWidget {
+  const Likes({super.key});
+  @override
+  Widget build(BuildContext context) => const _ZynoraSimplePage(
+    title: 'Likes', subtitle: 'Retrouve ici les personnes qui te plaisent.',
+    icon: Icons.favorite_border_rounded,
+  );
+}
+
+class Profile extends StatelessWidget {
+  const Profile({super.key});
+  @override
+  Widget build(BuildContext context) => const _ZynoraSimplePage(
+    title: 'Mon profil', subtitle: 'Ton espace personnel Zynora.',
+    icon: Icons.person_outline_rounded,
+  );
+}
+
+class _ZynoraSimplePage extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  const _ZynoraSimplePage({required this.title, required this.subtitle, required this.icon});
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(20),
+    children: [
+      const SizedBox(height: 28),
+      Icon(icon, size: 54, color: const Color(0xFFB44CFF)),
+      const SizedBox(height: 16),
+      Text(title, textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 8),
+      Text(subtitle, textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.white70)),
+    ],
+  );
+}
+"""
 
 if 'class _HomeContentState' not in s or 'Mini-jeux à deux' not in s or 'Horoscope quotidien' not in s:
     raise SystemExit('Feature injection failed')
