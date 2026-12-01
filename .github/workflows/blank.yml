@@ -61,6 +61,14 @@ jobs:
           fi
           sed -i -E 's/^version: .*/version: 1.4.0+6/' pubspec.yaml
 
+          # Pin the Android NDK to a stable version for GitHub Actions.
+          # The Flutter template's newer NDK package can fail during download/unzip.
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i -E 's/ndkVersion = .*/ndkVersion = "27.0.12077973"/' android/app/build.gradle.kts
+          else
+            sed -i -E 's/ndkVersion .*/ndkVersion "27.0.12077973"/' android/app/build.gradle
+          fi
+
           # Jitsi Meet SDK requires Android API 26 or newer.
           if [ -f android/app/build.gradle.kts ]; then
             sed -i -E 's/minSdk = flutter\.minSdkVersion/minSdk = 26/' android/app/build.gradle.kts
