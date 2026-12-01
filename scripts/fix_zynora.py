@@ -12,6 +12,8 @@ home = r"""class HomeContent extends StatefulWidget {
 
 class _HomeContentState extends State<HomeContent> {
   DateTime? birthDate;
+  String musicMood = 'Chill';
+  String? latestMoment;
 
   String _zodiac(DateTime date) {
     final m = date.month, d = date.day;
@@ -222,6 +224,100 @@ class _HomeContentState extends State<HomeContent> {
     );
   }
 
+  void _openMusicMood() {
+    const moods = ['Chill 🌙', 'Love 💜', 'Sad 💧', 'Hype 🔥', 'Good Vibes ☀️', 'Motivation 🚀', 'Party 🎉', 'Focus 📚'];
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF12091B),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Mood Musique 🎧', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 8),
+                const Text('Quelle ambiance te ressemble aujourd’hui ?', style: TextStyle(color: Colors.white70)),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: moods.map((mood) => ChoiceChip(
+                    label: Text(mood),
+                    selected: musicMood == mood,
+                    onSelected: (_) => setSheetState(() => musicMood = mood),
+                    selectedColor: const Color(0xFF6D2BB5),
+                    backgroundColor: const Color(0xFF24113C),
+                    labelStyle: const TextStyle(color: Colors.white),
+                  )).toList(),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () {
+                      setState(() {});
+                      Navigator.pop(sheetContext);
+                      _toast(context, 'Ta mood musicale est enregistrée 💜');
+                    },
+                    child: const Text('Enregistrer ma vibe'),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text('Sélection de mood uniquement : aucun morceau n’est diffusé dans cette version.',
+                  style: TextStyle(color: Colors.white54, fontSize: 11)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openMoments() {
+    String draft = latestMoment ?? '';
+    showDialog(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: const Color(0xFF160B24),
+          title: const Text('Zynora Moments ✨'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Partage une pensée ou une question avec ta communauté. Les Moments sont prévus pour 24 heures.',
+                style: TextStyle(color: Colors.white70)),
+              const SizedBox(height: 12),
+              TextField(
+                maxLength: 180,
+                maxLines: 3,
+                onChanged: (value) => draft = value,
+                decoration: const InputDecoration(
+                  hintText: 'Qu’est-ce qui te passe par la tête ?',
+                  filled: true,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+            FilledButton(
+              onPressed: () {
+                if (draft.trim().isEmpty) return;
+                setState(() => latestMoment = draft.trim());
+                Navigator.pop(dialogContext);
+                _toast(context, 'Ton Moment est prêt 💜');
+              },
+              child: const Text('Partager'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _featureCard({required IconData icon, required String title, required String subtitle, required VoidCallback onTap}) {
     return InkWell(
       onTap: onTap,
@@ -320,6 +416,20 @@ class _HomeContentState extends State<HomeContent> {
           title: 'Zynora Challenges',
           subtitle: 'Défis quotidiens et XP',
           onTap: _openChallenges,
+        ),
+        const SizedBox(height: 12),
+        _featureCard(
+          icon: Icons.headphones_rounded,
+          title: 'Mood Musique',
+          subtitle: 'Ta vibe musicale : ' + musicMood,
+          onTap: _openMusicMood,
+        ),
+        const SizedBox(height: 12),
+        _featureCard(
+          icon: Icons.auto_awesome_mosaic_rounded,
+          title: 'Zynora Moments',
+          subtitle: latestMoment == null ? 'Partage un moment avec la communauté' : latestMoment!,
+          onTap: _openMoments,
         ),
         const SizedBox(height: 22),
         const Text('Profils pour vous', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
