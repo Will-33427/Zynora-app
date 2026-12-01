@@ -70,8 +70,8 @@ jobs:
 
       - name: Connect Supabase authentication
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://hqpjqlmzmurhlrheifvj.supabase.co' }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'sb_publishable_-02dp-jb3vLDtkmLZeBOlw_Y_1ONFHf' }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
             echo "::error::Add SUPABASE_URL and SUPABASE_ANON_KEY in GitHub Actions secrets before building."
@@ -88,8 +88,8 @@ jobs:
 
       - name: Build release APK
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://hqpjqlmzmurhlrheifvj.supabase.co' }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'sb_publishable_-02dp-jb3vLDtkmLZeBOlw_Y_1ONFHf' }}
         run: |
           flutter build apk --release \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
