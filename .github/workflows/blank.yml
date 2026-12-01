@@ -131,7 +131,7 @@ jobs:
           s = p.read_text(encoding="utf-8")
           # Remove the callback only from the video-call screen. Keep password
           # recovery available on the login screen.
-          m = re.search(r"(class\\s+ZynoraVideoCallPage.*?)(?=\\nclass\\s+|\\Z)", s, flags=re.S)
+          m = re.search(r"(class\s+ZynoraVideoCallPage.*?)(?=\nclass\s+|\Z)", s, flags=re.S)
           if m:
               block = m.group(1)
               block = block.replace("onPressed: forgotPassword,", "")
