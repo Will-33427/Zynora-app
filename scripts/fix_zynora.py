@@ -276,4 +276,28 @@ s = re.sub(r'class HomeContent extends (?:StatelessWidget|StatefulWidget)\s*\{.*
 if 'class _HomeContentState' not in s or 'Mini-jeux à deux' not in s or 'Horoscope quotidien' not in s:
     raise SystemExit('Feature injection failed')
 
+# Normalize multiline Dart labels and horoscope copy before formatting.
+s = re.sub(
+    r"const Text\('Trouvez votre\s+moitié sur Z'",
+    "const Text('Trouvez votre moitié sur Z'",
+    s,
+)
+s = re.sub(
+    r"content: const Text\(\s*'Amour 💕 :.*?style: TextStyle\(height: 1\.5\),",
+    """content: const Text(
+          '''Amour 💕 : une belle énergie pour communiquer et te rapprocher des personnes importantes.
+
+Travail / études 📚 : avance étape par étape, tu seras plus efficace en restant concentré.
+
+Argent 💰 : évite les dépenses impulsives aujourd’hui.
+
+Chance ✨ : 8/10
+
+Conseil 💜 : fais confiance à ton intuition, mais prends le temps de réfléchir.''',
+          style: const TextStyle(height: 1.5),""",
+    s,
+    count=1,
+    flags=re.S,
+)
+
 p.write_text(s, encoding="utf-8")
