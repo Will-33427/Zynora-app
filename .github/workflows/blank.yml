@@ -68,12 +68,32 @@ jobs:
           dart format lib/main.dart
           echo "Dart source prepared"
 
+      - name: Connect Supabase authentication
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Add SUPABASE_URL and SUPABASE_ANON_KEY in GitHub Actions secrets before building."
+            exit 1
+          fi
+          cd "$PROJECT_DIR"
+          python3 "$GITHUB_WORKSPACE/scripts/connect_supabase.py"
+          dart format lib/main.dart
+          echo "Supabase authentication integration prepared."
+
       - name: Get dependencies
         run: flutter pub get
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Build release APK
-        run: flutter build apk --release
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Verify APK
