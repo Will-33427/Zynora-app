@@ -126,8 +126,30 @@ jobs:
           fi
           if [ -f android/app/build.gradle.kts ]; then
             sed -i '/dependencies {/a\    implementation("org.jetbrains.kotlin:kotlin-parcelize-runtime:2.1.0")' android/app/build.gradle.kts
+            cat >> android/app/build.gradle.kts <<'EOF'
+
+android {
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            isShrinkResources = false
+        }
+    }
+}
+EOF
           else
             sed -i '/dependencies {/a\    implementation "org.jetbrains.kotlin:kotlin-parcelize-runtime:2.1.0"' android/app/build.gradle
+            cat >> android/app/build.gradle <<'EOF'
+
+android {
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+        }
+    }
+}
+EOF
           fi
         working-directory: ${{ env.PROJECT_DIR }}
 
