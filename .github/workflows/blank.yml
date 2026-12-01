@@ -61,6 +61,27 @@ jobs:
           fi
           sed -i -E 's/^version: .*/version: 1.4.0+6/' pubspec.yaml
 
+          # Jitsi Meet SDK requires Android API 26 or newer.
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i -E 's/minSdk = flutter\.minSdkVersion/minSdk = 26/' android/app/build.gradle.kts
+          else
+            sed -i -E 's/minSdkVersion flutter\.minSdkVersion/minSdkVersion 26/' android/app/build.gradle
+            sed -i -E 's/minSdkVersion[[:space:]]+[0-9]+/minSdkVersion 26/' android/app/build.gradle
+          fi
+
+          # Resolve the app label conflict with the Jitsi manifest.
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          source = source.replace(
+              '<manifest xmlns:android="http://schemas.android.com/apk/res/android">',
+              '<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">'
+          )
+          source = source.replace('<application ', '<application tools:replace="android:label" ', 1)
+          manifest.write_text(source)
+          PY
+
       - name: Fix Dart source compatibility
         run: |
           cd "$PROJECT_DIR"
