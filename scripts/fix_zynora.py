@@ -597,4 +597,15 @@ Conseil 💜 : fais confiance à ton intuition, mais prends le temps de réfléc
     flags=re.S,
 )
 
+# Shared toast helper for authentication pages and other top-level widgets.
+if not re.search(r"(?m)^void _toast\\(BuildContext context, String message\\)", s):
+    s += r"""
+
+void _toast(BuildContext context, String message) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+  );
+}
+"""
+
 p.write_text(s, encoding="utf-8")
