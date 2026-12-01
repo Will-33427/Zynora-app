@@ -318,18 +318,17 @@ class _ZynoraStoriesPageState extends State<ZynoraStoriesPage> {
 }
 
 '''
-if "class ZynoraStoriesPage" in s:
-    s, count = re.subn(
-        r"class ZynoraStoriesPage extends StatefulWidget\s*\{.*?(?=class ZynoraVideoCallPage)",
-        stories,
-        s,
-        count=1,
-        flags=re.S,
-    )
-    if count != 1:
-        raise SystemExit("Could not replace existing Stories page safely")
-else:
-    s += "\n" + stories
+# Remove every stale/generated Stories block and insert exactly one deterministic version.
+s = re.sub(
+    r"class ZynoraStoriesPage extends StatefulWidget\s*\{.*?(?=class ZynoraVideoCallPage|\Z)",
+    "",
+    s,
+    flags=re.S,
+)
+s = s.rstrip() + "\n\n" + stories
+
+# Remove stale references from older generator versions.
+s = re.sub(r"\s*onPressed:\s*forgotPassword\s*,", "", s)
 
 
 p.write_text(s, encoding="utf-8")
