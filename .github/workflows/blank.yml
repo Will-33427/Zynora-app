@@ -127,8 +127,7 @@ jobs:
           import re
           p = Path("lib/main.dart")
           s = p.read_text(encoding="utf-8")
-          s = re.sub(r'(?m)^\s*onPressed:\s*forgotPassword,\s*
-
+          s = re.sub(r'(?m)^\\s*onPressed:\\s*forgotPassword,\\s*
       - name: Get dependencies
         run: flutter pub get
         working-directory: ${{ env.PROJECT_DIR }}
