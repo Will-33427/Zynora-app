@@ -154,5 +154,5 @@ s = re.sub(
 if 'class HomeContent extends StatelessWidget' not in s or 'class MiniProfile extends StatelessWidget' not in s:
     raise SystemExit('Widget replacement failed')
 
-s = s.replace('Colors.white45', 'Colors.white54')
+s = s.replace('Colors.white54', 'Colors.white54')
 p.write_text(s, encoding='utf-8')
