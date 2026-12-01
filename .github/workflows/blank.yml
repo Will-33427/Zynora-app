@@ -71,15 +71,29 @@ jobs:
 
           # Resolve the app label conflict with the Jitsi manifest.
           python3 - <<'PY'
+          import re
           from pathlib import Path
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           source = manifest.read_text()
-          source = source.replace(
-              '<manifest xmlns:android="http://schemas.android.com/apk/res/android">',
-              '<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">'
-          )
-          source = source.replace('<application ', '<application tools:replace="android:label" ', 1)
+          if "xmlns:tools=" not in source:
+              source, count = re.subn(
+                  r'<manifest\\b',
+                  '<manifest xmlns:tools="http://schemas.android.com/tools"',
+                  source,
+                  count=1
+              )
+              assert count == 1, "Could not add tools namespace to AndroidManifest.xml"
+          if 'tools:replace="android:label"' not in source:
+              source, count = re.subn(
+                  r'<application\\b',
+                  '<application tools:replace="android:label"',
+                  source,
+                  count=1
+              )
+              assert count == 1, "Could not add tools:replace to application tag"
           manifest.write_text(source)
+          print("Manifest label override configured:")
+          print(source[:source.find(">") + 1])
           PY
 
       - name: Fix Dart source compatibility
