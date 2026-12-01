@@ -261,5 +261,76 @@ if home and "ZynoraStoriesPage" not in home:
 """ + home[insert_at:]
         s = s[:home_start] + home + s[home_end:]
 
+
+# Replace any older/incomplete Stories screen with one deterministic implementation.
+stories = r'''
+class ZynoraStoriesPage extends StatefulWidget {
+  const ZynoraStoriesPage({super.key});
+  @override
+  State<ZynoraStoriesPage> createState() => _ZynoraStoriesPageState();
+}
+
+class _ZynoraStoriesPageState extends State<ZynoraStoriesPage> {
+  final _picker = ImagePicker();
+  bool _loading = false;
+  Future<void> _addStory() async {
+    final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+    if (picked == null) return;
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Connecte-toi pour publier une story.')));
+      return;
+    }
+    setState(() => _loading = true);
+    try {
+      final bytes = await picked.readAsBytes();
+      final path = '${user.id}/${DateTime.now().millisecondsSinceEpoch}.jpg';
+      await Supabase.instance.client.storage.from('stories').uploadBinary(
+        path, bytes,
+        fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: false),
+      );
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Story publiée !')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Publication impossible. Vérifie le bucket stories dans Supabase.')));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Stories')),
+      body: Center(
+        child: _loading
+          ? const CircularProgressIndicator()
+          : Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.auto_stories_outlined, size: 58),
+              const SizedBox(height: 12),
+              const Text('Partage un moment avec ta communauté.'),
+              const SizedBox(height: 16),
+              FilledButton.icon(onPressed: _addStory, icon: const Icon(Icons.add), label: const Text('Ajouter une story')),
+            ]),
+      ),
+      floatingActionButton: FloatingActionButton(onPressed: _addStory, child: const Icon(Icons.add)),
+    );
+  }
+}
+
+'''
+if "class ZynoraStoriesPage" in s:
+    s, count = re.subn(
+        r"class ZynoraStoriesPage extends StatefulWidget\s*\{.*?(?=class ZynoraVideoCallPage)",
+        stories,
+        s,
+        count=1,
+        flags=re.S,
+    )
+    if count != 1:
+        raise SystemExit("Could not replace existing Stories page safely")
+else:
+    s += "\n" + stories
+
+
 p.write_text(s, encoding="utf-8")
 print("Social features patch completed.")
