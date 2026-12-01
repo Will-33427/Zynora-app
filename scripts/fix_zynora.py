@@ -4,8 +4,155 @@ import re
 p = Path("lib/main.dart")
 s = p.read_text(encoding="utf-8")
 
-home = r"""class HomeContent extends StatelessWidget {
+home = r"""class HomeContent extends StatefulWidget {
   const HomeContent({super.key});
+  @override
+  State<HomeContent> createState() => _HomeContentState();
+}
+
+class _HomeContentState extends State<HomeContent> {
+  DateTime? birthDate;
+
+  String _zodiac(DateTime date) {
+    final m = date.month, d = date.day;
+    if ((m == 3 && d >= 21) || (m == 4 && d <= 19)) return 'Bélier ♈';
+    if ((m == 4 && d >= 20) || (m == 5 && d <= 20)) return 'Taureau ♉';
+    if ((m == 5 && d >= 21) || (m == 6 && d <= 20)) return 'Gémeaux ♊';
+    if ((m == 6 && d >= 21) || (m == 7 && d <= 22)) return 'Cancer ♋';
+    if ((m == 7 && d >= 23) || (m == 8 && d <= 22)) return 'Lion ♌';
+    if ((m == 8 && d >= 23) || (m == 9 && d <= 22)) return 'Vierge ♍';
+    if ((m == 9 && d >= 23) || (m == 10 && d <= 22)) return 'Balance ♎';
+    if ((m == 10 && d >= 23) || (m == 11 && d <= 21)) return 'Scorpion ♏';
+    if ((m == 11 && d >= 22) || (m == 12 && d <= 21)) return 'Sagittaire ♐';
+    if ((m == 12 && d >= 22) || (m == 1 && d <= 19)) return 'Capricorne ♑';
+    if ((m == 1 && d >= 20) || (m == 2 && d <= 18)) return 'Verseau ♒';
+    return 'Poissons ♓';
+  }
+
+  Future<void> _openHoroscope() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: birthDate ?? DateTime(2005, 1, 1),
+      firstDate: DateTime(1940),
+      lastDate: DateTime.now(),
+      helpText: 'Ta date de naissance',
+    );
+    if (picked == null) return;
+    setState(() => birthDate = picked);
+    if (!mounted) return;
+    final sign = _zodiac(picked);
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF160B24),
+        title: Text('Horoscope du jour • ' + sign),
+        content: const Text(
+          'Amour 💕 : une belle énergie pour communiquer et te rapprocher des personnes importantes.\n\n'
+          'Travail / études 📚 : avance étape par étape, tu seras plus efficace en restant concentré.\n\n'
+          'Argent 💰 : évite les dépenses impulsifs aujourd’hui.\n\n'
+          'Chance ✨ : 8/10\n\n'
+          'Conseil 💜 : fais confiance à ton intuition, mais prends le temps de réfléchir.',
+          style: TextStyle(height: 1.5),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer')),
+        ],
+      ),
+    );
+  }
+
+  void _openGames() {
+    final questions = <String>[
+      'Qui est le plus susceptible de répondre en premier ? 😄',
+      'Qui de vous deux est le plus romantique ? 💕',
+      'Tu préfères : appel vidéo ou sortie ensemble ? 🎥',
+      'Qui choisirait une aventure spontanée ? 🌍',
+      'Quel est ton petit défaut le plus drôle ? 😂',
+    ];
+    var index = 0;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF12091B),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.sports_esports_rounded, size: 42, color: Color(0xFFB44CFF)),
+                const SizedBox(height: 8),
+                const Text('Mini-jeux à deux', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 18),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    gradient: const LinearGradient(colors: [Color(0xFF24113C), Color(0xFF10071B)]),
+                    border: Border.all(color: Color(0x59B44CFF)),
+                  ),
+                  child: Text(
+                    questions[index],
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, height: 1.35),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () => setSheetState(() => index = (index + 1) % questions.length),
+                    child: const Text('Question suivante'),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text('Question ' + (index + 1).toString() + '/' + questions.length.toString(),
+                    style: const TextStyle(color: Colors.white54)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _featureCard({required IconData icon, required String title, required String subtitle, required VoidCallback onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          color: const Color(0xFF170A24),
+          border: Border.all(color: const Color(0x3DB44CFF)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48, height: 48,
+              decoration: BoxDecoration(color: const Color(0x2EB44CFF), borderRadius: BorderRadius.circular(15)),
+              child: Icon(icon, color: const Color(0xFFB44CFF)),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  const SizedBox(height: 3),
+                  Text(subtitle, style: const TextStyle(color: Colors.white60)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Colors.white54),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,33 +168,37 @@ home = r"""class HomeContent extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            border: Border.all(color: Color(0x59B44CFF)),
+            border: Border.all(color: const Color(0x59B44CFF)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Trouvez votre\\nmoitié sur Z',
-                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
-              ),
+              const Text('Trouvez votre\nmoitié sur Z', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
               const SizedBox(height: 8),
-              const Text(
-                'Des connexions qui vous ressemblent.',
-                style: TextStyle(color: Colors.white70),
-              ),
+              const Text('Des connexions qui vous ressemblent.', style: TextStyle(color: Colors.white70)),
               const SizedBox(height: 18),
-              FilledButton(
-                onPressed: () => _toast(context, 'Découvrir les profils'),
-                child: const Text('Commencer →'),
-              ),
+              FilledButton(onPressed: () => _toast(context, 'Découvrir les profils'), child: const Text('Commencer →')),
             ],
           ),
         ),
         const SizedBox(height: 20),
-        const Text(
-          'Profils pour vous',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+        const Text('Nouveautés Zynora', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 12),
+        _featureCard(
+          icon: Icons.auto_awesome,
+          title: 'Horoscope quotidien',
+          subtitle: birthDate == null ? 'Découvre ton signe et ton horoscope' : 'Ton signe : ' + _zodiac(birthDate!),
+          onTap: _openHoroscope,
         ),
+        const SizedBox(height: 12),
+        _featureCard(
+          icon: Icons.sports_esports_rounded,
+          title: 'Mini-jeux à deux',
+          subtitle: 'Questions, défis et moments fun',
+          onTap: _openGames,
+        ),
+        const SizedBox(height: 22),
+        const Text('Profils pour vous', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
         const SizedBox(height: 12),
         const MiniProfile(name: 'Amina', age: 22, match: 94),
         const SizedBox(height: 14),
@@ -58,18 +209,12 @@ home = r"""class HomeContent extends StatelessWidget {
 }
 
 """
-
 profile = r"""class MiniProfile extends StatelessWidget {
   final String name;
   final int age;
   final int match;
 
-  const MiniProfile({
-    super.key,
-    required this.name,
-    required this.age,
-    required this.match,
-  });
+  const MiniProfile({super.key, required this.name, required this.age, required this.match});
 
   @override
   Widget build(BuildContext context) {
@@ -82,57 +227,40 @@ profile = r"""class MiniProfile extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
-        border: Border.all(color: Color(0x59B44CFF)),
+        border: Border.all(color: const Color(0x59B44CFF)),
       ),
       child: Stack(
         children: [
-          const Center(
-            child: Icon(Icons.person, size: 75, color: Colors.white30),
-          ),
+          const Center(child: Icon(Icons.person, size: 75, color: Colors.white30)),
           Positioned(
-            top: 10,
-            right: 10,
+            top: 10, right: 10,
             child: CircleAvatar(
               radius: 15,
-              backgroundColor: Color(0xFFB44CFF),
+              backgroundColor: const Color(0xFFB44CFF),
               child: const Icon(Icons.check, size: 17),
             ),
           ),
           Positioned(
-            left: 12,
-            bottom: 12,
+            left: 12, bottom: 12,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '$name 💕',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 17,
-                  ),
-                ),
-                Text(
-                  '$age ans • Kinshasa',
-                  style: const TextStyle(color: Colors.white60),
-                ),
+                Text(name + ' 💕', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                Text(age.toString() + ' ans • Kinshasa', style: const TextStyle(color: Colors.white60)),
               ],
             ),
           ),
           Positioned(
-            right: 10,
-            bottom: 12,
+            right: 10, bottom: 12,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
               decoration: BoxDecoration(
-                color: Color(0xCC170A2A),
+                color: const Color(0xCC170A2A),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                '♥ $match%',
-                style: const TextStyle(
-                  color: Color(0xFFB44CFF),
-                  fontWeight: FontWeight.w900,
-                ),
+                '♥ ' + match.toString() + '%',
+                style: const TextStyle(color: Color(0xFFB44CFF), fontWeight: FontWeight.w900),
               ),
             ),
           ),
@@ -143,16 +271,9 @@ profile = r"""class MiniProfile extends StatelessWidget {
 }
 """
 
-s = re.sub(
-    r'class HomeContent extends StatelessWidget\s*\{.*?\nclass MiniProfile extends StatelessWidget\s*\{.*?\n\}',
-    home + profile,
-    s,
-    count=1,
-    flags=re.S,
-)
+s = re.sub(r'class HomeContent extends (?:StatelessWidget|StatefulWidget)\s*\{.*\Z', home + profile, s, count=1, flags=re.S)
 
-if 'class HomeContent extends StatelessWidget' not in s or 'class MiniProfile extends StatelessWidget' not in s:
-    raise SystemExit('Widget replacement failed')
+if 'class _HomeContentState' not in s or 'Mini-jeux à deux' not in s or 'Horoscope quotidien' not in s:
+    raise SystemExit('Feature injection failed')
 
-s = s.replace('Colors.white54', 'Colors.white54')
-p.write_text(s, encoding='utf-8')
+p.write_text(s, encoding="utf-8")
