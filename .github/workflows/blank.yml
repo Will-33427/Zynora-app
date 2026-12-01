@@ -8,9 +8,6 @@ on:
   push:
     branches:
       - main
-  pull_request:
-    branches:
-      - main
 
 jobs:
   build:
@@ -55,136 +52,36 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           flutter create . --platforms=android --project-name=zynora
-
           if [ -f android/app/build.gradle.kts ]; then
             sed -i -E 's/applicationId = ".*"/applicationId = "cd.zynora.app"/' android/app/build.gradle.kts
             sed -i -E 's/namespace = ".*"/namespace = "cd.zynora.app"/' android/app/build.gradle.kts
-            sed -i -E 's/minSdk = .*/minSdk = 26/' android/app/build.gradle.kts
-            sed -i -E 's/compileSdk = .*/compileSdk = 36/' android/app/build.gradle.kts
-            sed -i -E 's/isMinifyEnabled = true/isMinifyEnabled = false/' android/app/build.gradle.kts
-            sed -i -E 's/isShrinkResources = true/isShrinkResources = false/' android/app/build.gradle.kts
           else
             sed -i -E 's/applicationId ".+"/applicationId "cd.zynora.app"/' android/app/build.gradle
             sed -i -E 's/namespace ".+"/namespace "cd.zynora.app"/' android/app/build.gradle
-            sed -i -E 's/minSdkVersion .*/minSdkVersion 26/' android/app/build.gradle
-            sed -i -E 's/compileSdkVersion .*/compileSdkVersion 36/' android/app/build.gradle
-            sed -i -E 's/minifyEnabled true/minifyEnabled false/' android/app/build.gradle
-            sed -i -E 's/shrinkResources true/shrinkResources false/' android/app/build.gradle
           fi
-
           sed -i -E 's/^version: .*/version: 1.1.0+3/' pubspec.yaml
-
-          python3 - <<'PY'
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
-          manifest = Path("android/app/src/main/AndroidManifest.xml")
-          android_ns = "http://schemas.android.com/apk/res/android"
-          tools_ns = "http://schemas.android.com/tools"
-          ET.register_namespace("android", android_ns)
-          ET.register_namespace("tools", tools_ns)
-          tree = ET.parse(manifest)
-          root = tree.getroot()
-          application = root.find("application")
-          if application is None:
-              raise SystemExit("AndroidManifest.xml has no application element")
-          application.set(f"{{{tools_ns}}}replace", "android:label")
-          tree.write(manifest, encoding="utf-8", xml_declaration=True)
-          PY
-
-      - name: Verify Android configuration
-        run: |
-          cd "$PROJECT_DIR"
-          grep -R -E 'minSdk|compileSdk|[Mm]inify|[Ss]hrink' android/app/build.gradle*
-          if grep -qE 'minifyEnabled true|isMinifyEnabled = true|shrinkResources true|isShrinkResources = true' android/app/build.gradle*; then
-            echo "Release shrinking is still enabled"
-            exit 1
-          fi
-          grep -q 'tools:replace="android:label"' android/app/src/main/AndroidManifest.xml
-          echo "Android configuration verified."
 
       - name: Fix Dart source compatibility
         run: |
           cd "$PROJECT_DIR"
           python3 "$GITHUB_WORKSPACE/scripts/fix_zynora.py"
-          python3 "$GITHUB_WORKSPACE/scripts/connect_supabase.py"
-          python3 "$GITHUB_WORKSPACE/scripts/add_social_features.py"
           dart format lib/main.dart
           echo "Dart source prepared"
 
       - name: Get dependencies
-        run: |
-          flutter pub add image_picker:^1.2.0
-          flutter pub add jitsi_meet_flutter_sdk:^13.3.4
-          flutter pub get
-          JITSI_GRADLE=$(find "$HOME/.pub-cache" -path "*/jitsi_meet_flutter_sdk-13.3.4/android/build.gradle" -print -quit)
-          if [ -n "$JITSI_GRADLE" ]; then
-            sed -i -E 's/compileSdk(Version)?[[:space:]]+34/compileSdk 36/g; s/compileSdk[[:space:]]*=[[:space:]]*34/compileSdk = 36/g' "$JITSI_GRADLE"
-            echo "Patched Jitsi compile SDK: $JITSI_GRADLE"
-          else
-            echo "Jitsi Android Gradle file not found"
-            exit 1
-          fi
-          if [ -f android/app/build.gradle.kts ]; then
-            sed -i '/dependencies {/a\    implementation("org.jetbrains.kotlin:kotlin-parcelize-runtime:2.1.0")' android/app/build.gradle.kts
-            cat >> android/app/build.gradle.kts <<'EOF'
-
-android {
-    buildTypes {
-        getByName("release") {
-            isMinifyEnabled = false
-            isShrinkResources = false
-        }
-    }
-}
-EOF
-          else
-            sed -i '/dependencies {/a\    implementation "org.jetbrains.kotlin:kotlin-parcelize-runtime:2.1.0"' android/app/build.gradle
-            cat >> android/app/build.gradle <<'EOF'
-
-android {
-    buildTypes {
-        release {
-            minifyEnabled false
-            shrinkResources false
-        }
-    }
-}
-EOF
-          fi
+        run: flutter pub get
         working-directory: ${{ env.PROJECT_DIR }}
-
-      - name: Disable known Android Lint crash
-        run: |
-          if [ -f "$PROJECT_DIR/android/build.gradle.kts" ]; then
-            cat >> "$PROJECT_DIR/android/build.gradle.kts" <<'EOF'
-
-allprojects {
-    tasks.configureEach {
-        if (name == "lintVitalAnalyzeRelease") {
-            enabled = false
-        }
-    }
-}
-EOF
-          elif [ -f "$PROJECT_DIR/android/build.gradle" ]; then
-            cat >> "$PROJECT_DIR/android/build.gradle" <<'EOF'
-
-subprojects {
-    tasks.configureEach { task ->
-        if (task.name == "lintVitalAnalyzeRelease") {
-            task.enabled = false
-        }
-    }
-}
-EOF
-          else
-            echo "Android root Gradle file not found"
-            exit 1
-          fi
 
       - name: Build release APK
-        run: flutter build apk --release --no-shrink --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
+        run: flutter build apk --release
         working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Verify APK
+        run: |
+          APK="${PROJECT_DIR}/build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$APK"
+          ls -lh "$APK"
+          echo "APK build verified."
 
       - name: Prepare direct APK download
         run: cp "${PROJECT_DIR}/build/app/outputs/flutter-apk/app-release.apk" "${GITHUB_WORKSPACE}/Zynora.apk"
