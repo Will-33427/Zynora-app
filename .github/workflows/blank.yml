@@ -121,60 +121,20 @@ jobs:
           fi
           cd "$PROJECT_DIR"
           python3 "$GITHUB_WORKSPACE/scripts/connect_supabase.py"
-          # Remove any stale callback accidentally left in a non-login screen.
+      - name: Cleanup stale forgotPassword callbacks
+        run: |
+          cd "$PROJECT_DIR"
           python3 - <<'PY'
           from pathlib import Path
           import re
           p = Path("lib/main.dart")
           s = p.read_text(encoding="utf-8")
-          s = re.sub(r'(?m)^\\s*onPressed:\\s*forgotPassword,\\s*
-      - name: Get dependencies
-        run: flutter pub get
-        working-directory: ${{ env.PROJECT_DIR }}
-
-      - name: Build release APK
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://hqpjqlmzmurhlrheifvj.supabase.co' }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'sb_publishable_-02dp-jb3vLDtkmLZeBOlw_Y_1ONFHf' }}
-        run: |
-          flutter build apk --release \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
-        working-directory: ${{ env.PROJECT_DIR }}
-
-      - name: Verify APK
-        run: |
-          APK="${PROJECT_DIR}/build/app/outputs/flutter-apk/app-release.apk"
-          test -s "$APK"
-          ls -lh "$APK"
-          echo "APK build verified."
-
-      - name: Prepare direct APK download
-        run: cp "${PROJECT_DIR}/build/app/outputs/flutter-apk/app-release.apk" "${GITHUB_WORKSPACE}/Zynora.apk"
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Zynora-APK
-          path: Zynora.apk
-          if-no-files-found: error
-
-      - name: Publish direct APK download
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.4.0
-          name: Zynora v1.4.0
-          files: Zynora.apk
-          fail_on_unmatched_files: true
-          make_latest: true
-, '', s)
+          s = re.sub(r"(?m)^\\s*onPressed:\\s*forgotPassword,\\s*$", "", s)
           p.write_text(s, encoding="utf-8")
           print("Removed stale forgotPassword callbacks.")
           PY
           dart format lib/main.dart
           echo "Supabase authentication integration prepared."
-
       - name: Get dependencies
         run: flutter pub get
         working-directory: ${{ env.PROJECT_DIR }}
