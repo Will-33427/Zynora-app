@@ -129,9 +129,17 @@ jobs:
           import re
           p = Path("lib/main.dart")
           s = p.read_text(encoding="utf-8")
-          s = re.sub(r"(?m)^\s*onPressed:\s*forgotPassword,\s*$", "", s)
+          # Remove the callback only from the video-call screen. Keep password
+          # recovery available on the login screen.
+          m = re.search(r"(class\\s+ZynoraVideoCallPage.*?)(?=\\nclass\\s+|\\Z)", s, flags=re.S)
+          if m:
+              block = m.group(1)
+              block = block.replace("onPressed: forgotPassword,", "")
+              if "forgotPassword" in block:
+                  raise SystemExit("Stale forgotPassword reference remains inside ZynoraVideoCallPage.")
+              s = s[:m.start(1)] + block + s[m.end(1):]
           p.write_text(s, encoding="utf-8")
-          print("Removed stale forgotPassword callbacks.")
+          print("Checked video-call screen for stale forgotPassword callback.")
           PY
           dart format lib/main.dart
           echo "Supabase authentication integration prepared."
