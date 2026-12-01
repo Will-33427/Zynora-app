@@ -61,12 +61,12 @@ jobs:
           fi
           sed -i -E 's/^version: .*/version: 1.4.0+6/' pubspec.yaml
 
-          # Pin the Android NDK to a stable version for GitHub Actions.
-          # The Flutter template's newer NDK package can fail during download/unzip.
+          # Use the highest NDK required by the installed Flutter plugins.
+          # app_links, image_picker_android, Jitsi and related plugins require NDK 28.2.
           if [ -f android/app/build.gradle.kts ]; then
-            sed -i -E 's/ndkVersion = .*/ndkVersion = "27.0.12077973"/' android/app/build.gradle.kts
+            sed -i -E 's/ndkVersion = .*/ndkVersion = "28.2.13676358"/' android/app/build.gradle.kts
           else
-            sed -i -E 's/ndkVersion .*/ndkVersion "27.0.12077973"/' android/app/build.gradle
+            sed -i -E 's/ndkVersion .*/ndkVersion "28.2.13676358"/' android/app/build.gradle
           fi
 
           # Jitsi Meet SDK requires Android API 26 or newer.
@@ -156,6 +156,27 @@ jobs:
           p.write_text(s, encoding="utf-8")
           print("Video-call section cleaned successfully.")
           print("Remaining forgotPassword references:", s.count("forgotPassword"))
+          PY
+          # Repair the password-recovery button only in the login section.
+          # A malformed TextButton without onPressed was present in the source ZIP.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("lib/main.dart")
+          s = p.read_text(encoding="utf-8")
+          marker = "class ZynoraVideoCallPage"
+          start = s.find(marker)
+          if start < 0:
+              raise SystemExit("ZynoraVideoCallPage was not found.")
+          head, tail = s[:start], s[start:]
+          malformed = "TextButton(child: const Text('Mot de passe oublié ?'))"
+          head = head.replace(
+              malformed,
+              "TextButton(onPressed: forgotPassword, child: const Text('Mot de passe oublié ?'))"
+          )
+          tail = tail.replace(malformed, "")
+          s = head + tail
+          p.write_text(s, encoding="utf-8")
+          print("Password-recovery button repaired.")
           PY
           dart format lib/main.dart
       - name: Get dependencies
