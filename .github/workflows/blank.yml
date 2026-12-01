@@ -139,7 +139,7 @@ jobs:
           # VideoCall is generated at the end of main.dart. Remove the stale
           # password-recovery callback only from that generated section.
           head, tail = s[:start], s[start:]
-          tail = re.sub(r"onPressed\\s*:\\s*forgotPassword\\s*,", "", tail)
+          tail = re.sub(r"onPressed\s*:\s*forgotPassword\s*,", "", tail)
 
           if "forgotPassword" in tail:
               raise SystemExit("Unsafe forgotPassword reference remains in video-call section.")
