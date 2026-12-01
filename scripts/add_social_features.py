@@ -327,8 +327,16 @@ s = re.sub(
 )
 s = s.rstrip() + "\n\n" + stories
 
-# Remove stale references from older generator versions.
-s = re.sub(r"\s*onPressed:\s*forgotPassword\s*,", "", s)
+# Remove stale references from older generator versions, but only from
+# the video-call screen so login recovery remains intact.
+m = re.search(r"class\s+ZynoraVideoCallPage.*?(?=\nclass\s+|\Z)", s, flags=re.S)
+if m:
+    block = m.group(0)
+    block = re.sub(r"(?m)^\s*onPressed:\s*forgotPassword\s*,\s*$", "", block)
+    block = block.replace("onPressed: forgotPassword,", "")
+    if "forgotPassword" in block:
+        raise SystemExit("Unsafe stale forgotPassword reference remains in video-call screen.")
+    s = s[:m.start()] + block + s[m.end():]
 
 
 p.write_text(s, encoding="utf-8")
