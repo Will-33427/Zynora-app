@@ -379,16 +379,39 @@ if "forgotPassword" in s and "Mot de passe oublié ?" not in s:
         global_pos = start + pos + len("return Scaffold(")
         s = s[:global_pos] + "\n      floatingActionButton: TextButton(onPressed: forgotPassword, child: const Text('Mot de passe oublié ?')), " + s[global_pos:]
 
-# Normalize the password-recovery button in the LoginPage section only.
+# Normalize every malformed password-recovery TextButton, including variants
+# produced with line breaks or extra whitespace by the source ZIP.
+password_button = re.compile(
+    r"TextButton\\s*\\(\\s*child\\s*:\\s*const\\s+Text\\(\\s*(['\"])Mot de passe oublié \\?\\1\\s*\\)\\s*\\)",
+    re.MULTILINE,
+)
+s, repaired_count = password_button.subn(
+    "TextButton(onPressed: forgotPassword, child: const Text('Mot de passe oublié ?'))",
+    s,
+)
+print("Malformed password-recovery buttons repaired:", repaired_count)
+
+# Restrict the callback to the LoginPage. The video-call section must never
+# contain a reference to forgotPassword.
 login_start = s.find("class LoginPage")
 login_end = s.find("class HomePage", login_start if login_start >= 0 else 0)
 if login_start >= 0 and login_end >= 0:
     login_section = s[login_start:login_end]
-    login_section = login_section.replace(
-        "TextButton(child: const Text('Mot de passe oublié ?'))",
-        "TextButton(onPressed: forgotPassword, child: const Text('Mot de passe oublié ?'))"
+    login_section = re.sub(
+        r"TextButton\\s*\\(\\s*child\\s*:\\s*const\\s+Text\\(\\s*(['\"])Mot de passe oublié \\?\\1\\s*\\)\\s*\\)",
+        "TextButton(onPressed: forgotPassword, child: const Text('Mot de passe oublié ?'))",
+        login_section,
+        flags=re.MULTILINE,
     )
     s = s[:login_start] + login_section + s[login_end:]
+
+# Fail before Flutter compilation if the known malformed constructor survived.
+if re.search(
+    r"TextButton\\s*\\(\\s*child\\s*:\\s*const\\s+Text\\(\\s*(['\"])Mot de passe oublié \\?\\1",
+    s,
+    flags=re.MULTILINE,
+):
+    raise SystemExit("Malformed password-recovery TextButton remains after source generation.")
 
 # Remove any stale password-recovery callback from the video-call page.
 video_start = s.find("class ZynoraVideoCallPage")
