@@ -157,26 +157,32 @@ jobs:
           print("Video-call section cleaned successfully.")
           print("Remaining forgotPassword references:", s.count("forgotPassword"))
           PY
-          # Repair the password-recovery button only in the login section.
-          # A malformed TextButton without onPressed was present in the source ZIP.
+          # Repair the malformed password-recovery button globally, then remove
+          # the callback from the generated video-call section only.
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p = Path("lib/main.dart")
           s = p.read_text(encoding="utf-8")
+
+          malformed = "TextButton(child: const Text('Mot de passe oublié ?'))"
+          repaired = "TextButton(onPressed: forgotPassword, child: const Text('Mot de passe oublié ?'))"
+          s = s.replace(malformed, repaired)
+
           marker = "class ZynoraVideoCallPage"
           start = s.find(marker)
           if start < 0:
               raise SystemExit("ZynoraVideoCallPage was not found.")
+
           head, tail = s[:start], s[start:]
-          malformed = "TextButton(child: const Text('Mot de passe oublié ?'))"
-          head = head.replace(
-              malformed,
-              "TextButton(onPressed: forgotPassword, child: const Text('Mot de passe oublié ?'))"
-          )
-          tail = tail.replace(malformed, "")
+          tail = re.sub(r"onPressed\s*:\s*forgotPassword\s*,", "", tail)
+
+          if "forgotPassword" in tail:
+              raise SystemExit("Unsafe forgotPassword reference remains in video-call section.")
+
           s = head + tail
           p.write_text(s, encoding="utf-8")
-          print("Password-recovery button repaired.")
+          print("Password-recovery button repaired and video-call section cleaned.")
           PY
           dart format lib/main.dart
       - name: Get dependencies
