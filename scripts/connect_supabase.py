@@ -379,5 +379,33 @@ if "forgotPassword" in s and "Mot de passe oublié ?" not in s:
         global_pos = start + pos + len("return Scaffold(")
         s = s[:global_pos] + "\n      floatingActionButton: TextButton(onPressed: forgotPassword, child: const Text('Mot de passe oublié ?')), " + s[global_pos:]
 
+# Normalize the password-recovery button in the LoginPage section only.
+login_start = s.find("class LoginPage")
+login_end = s.find("class HomePage", login_start if login_start >= 0 else 0)
+if login_start >= 0 and login_end >= 0:
+    login_section = s[login_start:login_end]
+    login_section = login_section.replace(
+        "TextButton(child: const Text('Mot de passe oublié ?'))",
+        "TextButton(onPressed: forgotPassword, child: const Text('Mot de passe oublié ?'))"
+    )
+    s = s[:login_start] + login_section + s[login_end:]
+
+# Remove any stale password-recovery callback from the video-call page.
+video_start = s.find("class ZynoraVideoCallPage")
+if video_start >= 0:
+    video_end = s.find("class ", video_start + len("class ZynoraVideoCallPage"))
+    if video_end < 0:
+        video_end = len(s)
+    video_section = s[video_start:video_end]
+    video_section = video_section.replace(
+        "TextButton(child: const Text('Mot de passe oublié ?'))",
+        ""
+    )
+    video_section = video_section.replace(
+        "onPressed: forgotPassword,",
+        ""
+    )
+    s = s[:video_start] + video_section + s[video_end:]
+
 p.write_text(s, encoding="utf-8")
 print("Supabase patch completed.")
