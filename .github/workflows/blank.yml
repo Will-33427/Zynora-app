@@ -165,9 +165,21 @@ jobs:
           p = Path("lib/main.dart")
           s = p.read_text(encoding="utf-8")
 
-          malformed = "TextButton(child: const Text('Mot de passe oublié ?'))"
-          repaired = "TextButton(onPressed: forgotPassword, child: const Text('Mot de passe oublié ?'))"
-          s = s.replace(malformed, repaired)
+          # The source ZIP can emit the constructor with different whitespace
+          # or line breaks. Repair every known malformed password button before
+          # running the Dart formatter/compiler.
+          malformed = re.compile(
+              r"TextButton\\s*\\(\\s*child\\s*:\\s*const\\s+Text\\(\\s*(['\"])Mot de passe oublié \\?\\1\\s*\\)\\s*\\)",
+              re.MULTILINE,
+          )
+          s, repaired_count = malformed.subn(
+              "TextButton(onPressed: forgotPassword, child: const Text('Mot de passe oublié ?'))",
+              s,
+          )
+          print("Password-recovery buttons repaired:", repaired_count)
+
+          if malformed.search(s):
+              raise SystemExit("Malformed password-recovery TextButton remains after cleanup.")
 
           marker = "class ZynoraVideoCallPage"
           start = s.find(marker)
