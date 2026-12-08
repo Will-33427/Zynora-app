@@ -185,17 +185,20 @@ jobs:
               r"TextButton\s*\(\s*child\s*:\s*const\s+Text\(\s*(['\"])Mot de passe oublié \?\1\s*\)\s*\)",
               re.MULTILINE,
           )
-          s, repaired_count = malformed.subn(
+          head, tail = s[:start], s[start:]
+          head, repaired_count = malformed.subn(
               "TextButton(onPressed: forgotPassword, child: const Text('Mot de passe oublié ?'))",
-              s,
+              head,
           )
-          print("Password-recovery buttons repaired:", repaired_count)
-
-          if malformed.search(s):
-              raise SystemExit("Malformed password-recovery TextButton remains after cleanup.")
+          if malformed.search(head):
+              raise SystemExit("Malformed login password-recovery TextButton remains after cleanup.")
+          if "forgotPassword" in tail:
+              raise SystemExit("Stale forgotPassword reference remains in video-call section.")
+          s = head + tail
+          print("Login password-recovery buttons repaired:", repaired_count)
 
           p.write_text(s, encoding="utf-8")
-          print("Video-call section cleaned; password-recovery button repaired last.")
+          print("Login button repaired only before video-call class; video-call section verified clean.")
           PY
           dart format lib/main.dart
       - name: Get dependencies
