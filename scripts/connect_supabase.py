@@ -382,7 +382,7 @@ if "forgotPassword" in s and "Mot de passe oublié ?" not in s:
 # Normalize every malformed password-recovery TextButton, including variants
 # produced with line breaks or extra whitespace by the source ZIP.
 password_button = re.compile(
-    r"TextButton\\s*\\(\\s*child\\s*:\\s*const\\s+Text\\(\\s*(['\"])Mot de passe oublié \\?\\1\\s*\\)\\s*\\)",
+    r"TextButton\s*\(\s*child\s*:\s*const\s+Text\(\s*(['\"])Mot de passe oublié \?\1\s*\)\s*\)",
     re.MULTILINE,
 )
 s, repaired_count = password_button.subn(
@@ -398,7 +398,7 @@ login_end = s.find("class HomePage", login_start if login_start >= 0 else 0)
 if login_start >= 0 and login_end >= 0:
     login_section = s[login_start:login_end]
     login_section = re.sub(
-        r"TextButton\\s*\\(\\s*child\\s*:\\s*const\\s+Text\\(\\s*(['\"])Mot de passe oublié \\?\\1\\s*\\)\\s*\\)",
+        r"TextButton\s*\(\s*child\s*:\s*const\s+Text\(\s*(['\"])Mot de passe oublié \?\1\s*\)\s*\)",
         "TextButton(onPressed: forgotPassword, child: const Text('Mot de passe oublié ?'))",
         login_section,
         flags=re.MULTILINE,
@@ -407,7 +407,7 @@ if login_start >= 0 and login_end >= 0:
 
 # Fail before Flutter compilation if the known malformed constructor survived.
 if re.search(
-    r"TextButton\\s*\\(\\s*child\\s*:\\s*const\\s+Text\\(\\s*(['\"])Mot de passe oublié \\?\\1",
+    r"TextButton\s*\(\s*child\s*:\s*const\s+Text\(\s*(['\"])Mot de passe oublié \?\1",
     s,
     flags=re.MULTILINE,
 ):
