@@ -165,9 +165,22 @@ jobs:
           p = Path("lib/main.dart")
           s = p.read_text(encoding="utf-8")
 
-          # The source ZIP can emit the constructor with different whitespace
-          # or line breaks. Repair every known malformed password button before
-          # running the Dart formatter/compiler.
+          # First remove the stale callback only from the generated video-call
+          # section. Do this BEFORE repairing the login button: the login widget
+          # can appear after this class in the generated source file.
+          marker = "class ZynoraVideoCallPage"
+          start = s.find(marker)
+          if start < 0:
+              raise SystemExit("ZynoraVideoCallPage was not found.")
+
+          head, tail = s[:start], s[start:]
+          tail = re.sub(r"onPressed\s*:\s*forgotPassword\s*,", "", tail)
+          if "forgotPassword" in tail:
+              raise SystemExit("Unsafe forgotPassword reference remains in video-call section.")
+          s = head + tail
+
+          # Repair the login button LAST so the video-call cleanup above cannot
+          # accidentally strip its callback when that widget follows the class.
           malformed = re.compile(
               r"TextButton\s*\(\s*child\s*:\s*const\s+Text\(\s*(['\"])Mot de passe oublié \?\1\s*\)\s*\)",
               re.MULTILINE,
@@ -181,20 +194,8 @@ jobs:
           if malformed.search(s):
               raise SystemExit("Malformed password-recovery TextButton remains after cleanup.")
 
-          marker = "class ZynoraVideoCallPage"
-          start = s.find(marker)
-          if start < 0:
-              raise SystemExit("ZynoraVideoCallPage was not found.")
-
-          head, tail = s[:start], s[start:]
-          tail = re.sub(r"onPressed\s*:\s*forgotPassword\s*,", "", tail)
-
-          if "forgotPassword" in tail:
-              raise SystemExit("Unsafe forgotPassword reference remains in video-call section.")
-
-          s = head + tail
           p.write_text(s, encoding="utf-8")
-          print("Password-recovery button repaired and video-call section cleaned.")
+          print("Video-call section cleaned; password-recovery button repaired last.")
           PY
           dart format lib/main.dart
       - name: Get dependencies
