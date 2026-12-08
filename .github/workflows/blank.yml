@@ -169,7 +169,7 @@ jobs:
           # or line breaks. Repair every known malformed password button before
           # running the Dart formatter/compiler.
           malformed = re.compile(
-              r"TextButton\\s*\\(\\s*child\\s*:\\s*const\\s+Text\\(\\s*(['\"])Mot de passe oublié \\?\\1\\s*\\)\\s*\\)",
+              r"TextButton\s*\(\s*child\s*:\s*const\s+Text\(\s*(['\"])Mot de passe oublié \?\1\s*\)\s*\)",
               re.MULTILINE,
           )
           s, repaired_count = malformed.subn(
