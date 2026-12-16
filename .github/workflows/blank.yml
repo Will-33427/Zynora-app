@@ -177,7 +177,7 @@ jobs:
               r"TextButton\s*\(\s*"
               r"(?:onPressed\s*:\s*forgotPassword\s*,\s*)?"
               r"child\s*:\s*const\s+Text\(\s*"
-              r"(['"])Mot de passe oublié \?\1\s*\)\s*,?\s*\)",
+              r"""(['"])Mot de passe oublié \?\1\s*\)\s*,?\s*\)""",
               re.MULTILINE,
           )
           tail, removed = stale_button.subn("", tail)
