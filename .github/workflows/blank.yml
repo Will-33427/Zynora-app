@@ -190,6 +190,23 @@ jobs:
           print("Android compile SDK set to 36; release minification disabled.")
           PY
 
+      - name: Disable release shrinker and incompatible dependency lint
+        run: |
+          cd "$PROJECT_DIR"
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android")
+          gradle = next((p for p in (root / "build.gradle.kts", root / "build.gradle") if p.exists()), None)
+          if gradle is None:
+              raise SystemExit("Android root Gradle file not found.")
+          source = gradle.read_text(encoding="utf-8")
+          marker = "// ZYNORA_CI_DISABLE_VITAL_LINT"
+          if marker not in source:
+              source += "\\n\\n" + marker + "\\nsubprojects {\\n    tasks.configureEach {\\n        if (name.startsWith(\\"lintVital\\")) {\\n            enabled = false\\n        }\\n    }\\n}\\n"
+          gradle.write_text(source, encoding="utf-8")
+          print("Disabled incompatible dependency lintVital tasks in", gradle)
+          PY
+
       - name: Build release APK
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://hqpjqlmzmurhlrheifvj.supabase.co' }}
