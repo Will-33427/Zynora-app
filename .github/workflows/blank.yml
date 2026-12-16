@@ -157,48 +157,40 @@ jobs:
           print("Video-call section cleaned successfully.")
           print("Remaining forgotPassword references:", s.count("forgotPassword"))
           PY
-          # Repair the malformed password-recovery button globally, then remove
-          # the callback from the generated video-call section only.
+          # The stale password-recovery TextButton belongs to the generated
+          # video-call page, not the login screen. Remove that whole widget.
+          # connect_supabase.py may first add its callback, then strip only the
+          # callback in this generated section, leaving an invalid TextButton.
           python3 - <<'PY'
           from pathlib import Path
           import re
+
           p = Path("lib/main.dart")
           s = p.read_text(encoding="utf-8")
-
-          # First remove the stale callback only from the generated video-call
-          # section. Do this BEFORE repairing the login button: the login widget
-          # can appear after this class in the generated source file.
           marker = "class ZynoraVideoCallPage"
           start = s.find(marker)
           if start < 0:
               raise SystemExit("ZynoraVideoCallPage was not found.")
 
           head, tail = s[:start], s[start:]
-          tail = re.sub(r"onPressed\s*:\s*forgotPassword\s*,", "", tail)
-          if "forgotPassword" in tail:
-              raise SystemExit("Unsafe forgotPassword reference remains in video-call section.")
-          s = head + tail
-
-          # Repair the login button LAST so the video-call cleanup above cannot
-          # accidentally strip its callback when that widget follows the class.
-          malformed = re.compile(
-              r"TextButton\s*\(\s*child\s*:\s*const\s+Text\(\s*(['\"])Mot de passe oublié \?\1\s*\)\s*\)",
+          stale_button = re.compile(
+              r"TextButton\\s*\\(\\s*"
+              r"(?:onPressed\\s*:\\s*forgotPassword\\s*,\\s*)?"
+              r"child\\s*:\\s*const\\s+Text\\(\\s*"
+              r"(['\"])Mot de passe oublié \\?\\1\\s*\\)\\s*,?\\s*\\)",
               re.MULTILINE,
           )
-          head, tail = s[:start], s[start:]
-          head, repaired_count = malformed.subn(
-              "TextButton(onPressed: forgotPassword, child: const Text('Mot de passe oublié ?'))",
-              head,
-          )
-          if malformed.search(head):
-              raise SystemExit("Malformed login password-recovery TextButton remains after cleanup.")
+          tail, removed = stale_button.subn("", tail)
+          tail = re.sub(r"onPressed\\s*:\\s*forgotPassword\\s*,", "", tail)
+
           if "forgotPassword" in tail:
               raise SystemExit("Stale forgotPassword reference remains in video-call section.")
-          s = head + tail
-          print("Login password-recovery buttons repaired:", repaired_count)
+          if "Mot de passe oublié ?" in tail:
+              raise SystemExit("Stale password-recovery widget remains in video-call section.")
 
-          p.write_text(s, encoding="utf-8")
-          print("Login button repaired only before video-call class; video-call section verified clean.")
+          p.write_text(head + tail, encoding="utf-8")
+          print("Stale video-call password widgets removed:", removed)
+          print("Login screen preserved; video-call section verified clean.")
           PY
           dart format lib/main.dart
       - name: Get dependencies
