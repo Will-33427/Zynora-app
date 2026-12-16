@@ -154,6 +154,42 @@ jobs:
         run: flutter pub get
         working-directory: ${{ env.PROJECT_DIR }}
 
+      - name: Fix Android release compatibility
+        run: |
+          cd "$PROJECT_DIR"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          app_files = [
+              Path("android/app/build.gradle.kts"),
+              Path("android/app/build.gradle"),
+          ]
+          app = next((p for p in app_files if p.exists()), None)
+          if app is None:
+              raise SystemExit("Android app Gradle file not found.")
+          s = app.read_text(encoding="utf-8")
+          s = re.sub(r"compileSdk\\s*=\\s*flutter\\.compileSdkVersion", "compileSdk = 35", s)
+          s = re.sub(r"compileSdkVersion\\s+flutter\\.compileSdkVersion", "compileSdkVersion 35", s)
+          s = re.sub(r"isMinifyEnabled\\s*=\\s*true", "isMinifyEnabled = false", s)
+          s = re.sub(r"minifyEnabled\\s+true", "minifyEnabled false", s)
+          s = re.sub(r"isShrinkResources\\s*=\\s*true", "isShrinkResources = false", s)
+          s = re.sub(r"shrinkResources\\s+true", "shrinkResources false", s)
+          app.write_text(s, encoding="utf-8")
+
+          # Jitsi 11.x currently declares compileSdk 34 while its Media3
+          # dependencies require API 35. Patch only the fetched pub-cache copy.
+          roots = list(Path.home().glob(".pub-cache/hosted/pub.dev/jitsi_meet_flutter_sdk-*/android"))
+          for root in roots:
+              for p in (root / "build.gradle", root / "build.gradle.kts"):
+                  if p.exists():
+                      t = p.read_text(encoding="utf-8")
+                      t = re.sub(r"compileSdkVersion\\s+34", "compileSdkVersion 35", t)
+                      t = re.sub(r"compileSdk\\s*=\\s*34", "compileSdk = 35", t)
+                      p.write_text(t, encoding="utf-8")
+          print("Android compile SDK set to 35; release minification disabled.")
+          PY
+
       - name: Build release APK
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://hqpjqlmzmurhlrheifvj.supabase.co' }}
