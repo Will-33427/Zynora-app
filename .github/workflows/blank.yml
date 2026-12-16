@@ -174,14 +174,14 @@ jobs:
 
           head, tail = s[:start], s[start:]
           stale_button = re.compile(
-              r"TextButton\\s*\\(\\s*"
-              r"(?:onPressed\\s*:\\s*forgotPassword\\s*,\\s*)?"
-              r"child\\s*:\\s*const\\s+Text\\(\\s*"
-              r"(['\"])Mot de passe oublié \\?\\1\\s*\\)\\s*,?\\s*\\)",
+              r"TextButton\s*\(\s*"
+              r"(?:onPressed\s*:\s*forgotPassword\s*,\s*)?"
+              r"child\s*:\s*const\s+Text\(\s*"
+              r"(['"])Mot de passe oublié \?\1\s*\)\s*,?\s*\)",
               re.MULTILINE,
           )
           tail, removed = stale_button.subn("", tail)
-          tail = re.sub(r"onPressed\\s*:\\s*forgotPassword\\s*,", "", tail)
+          tail = re.sub(r"onPressed\s*:\s*forgotPassword\s*,", "", tail)
 
           if "forgotPassword" in tail:
               raise SystemExit("Stale forgotPassword reference remains in video-call section.")
