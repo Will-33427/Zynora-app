@@ -61,15 +61,12 @@ jobs:
           fi
           sed -i -E 's/^version: .*/version: 1.4.0+6/' pubspec.yaml
 
-          # Use the highest NDK required by the installed Flutter plugins.
-          # app_links, image_picker_android, Jitsi and related plugins require NDK 28.2.
           if [ -f android/app/build.gradle.kts ]; then
             sed -i -E 's/ndkVersion = .*/ndkVersion = "28.2.13676358"/' android/app/build.gradle.kts
           else
             sed -i -E 's/ndkVersion .*/ndkVersion "28.2.13676358"/' android/app/build.gradle
           fi
 
-          # Jitsi Meet SDK requires Android API 26 or newer.
           if [ -f android/app/build.gradle.kts ]; then
             sed -i -E 's/minSdk = flutter\.minSdkVersion/minSdk = 26/' android/app/build.gradle.kts
           else
@@ -77,31 +74,18 @@ jobs:
             sed -i -E 's/minSdkVersion[[:space:]]+[0-9]+/minSdkVersion 26/' android/app/build.gradle
           fi
 
-          # Resolve the app label conflict with the Jitsi manifest.
           python3 - <<'PY'
           import re
           from pathlib import Path
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           source = manifest.read_text()
           if "xmlns:tools=" not in source:
-              source, count = re.subn(
-                  r'<manifest\b',
-                  '<manifest xmlns:tools="http://schemas.android.com/tools"',
-                  source,
-                  count=1
-              )
-              assert count == 1, "Could not add tools namespace to AndroidManifest.xml"
+              source, count = re.subn(r'<manifest\b', '<manifest xmlns:tools="http://schemas.android.com/tools"', source, count=1)
+              assert count == 1
           if 'tools:replace="android:label"' not in source:
-              source, count = re.subn(
-                  r'<application\b',
-                  '<application tools:replace="android:label"',
-                  source,
-                  count=1
-              )
-              assert count == 1, "Could not add tools:replace to application tag"
+              source, count = re.subn(r'<application\b', '<application tools:replace="android:label"', source, count=1)
+              assert count == 1
           manifest.write_text(source)
-          print("Manifest label override configured:")
-          print(source[:source.find(">") + 1])
           PY
 
       - name: Fix Dart source compatibility
@@ -109,14 +93,12 @@ jobs:
           cd "$PROJECT_DIR"
           python3 "$GITHUB_WORKSPACE/scripts/fix_zynora.py"
           dart format lib/main.dart
-          echo "Dart source prepared"
 
       - name: Add social features
         run: |
           cd "$PROJECT_DIR"
           python3 "$GITHUB_WORKSPACE/scripts/add_social_features.py"
           dart format lib/main.dart
-          echo "Stories and video-call screens prepared."
 
       - name: Connect Supabase authentication
         env:
@@ -124,43 +106,15 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'sb_publishable_-02dp-jb3vLDtkmLZeBOlw_Y_1ONFHf' }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "::error::Add SUPABASE_URL and SUPABASE_ANON_KEY in GitHub Actions secrets before building."
+            echo "::error::Add SUPABASE_URL and SUPABASE_ANON_KEY in GitHub Actions secrets."
             exit 1
           fi
           cd "$PROJECT_DIR"
           python3 "$GITHUB_WORKSPACE/scripts/connect_supabase.py"
-      - name: Cleanup stale forgotPassword callbacks
+
+      - name: Cleanup stale forgotPassword widget
         run: |
           cd "$PROJECT_DIR"
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          p = Path("lib/main.dart")
-          s = p.read_text(encoding="utf-8")
-
-          marker = "class ZynoraVideoCallPage"
-          start = s.find(marker)
-          if start < 0:
-              raise SystemExit("ZynoraVideoCallPage was not found.")
-
-          # VideoCall is generated at the end of main.dart. Remove the stale
-          # password-recovery callback only from that generated section.
-          head, tail = s[:start], s[start:]
-          tail = re.sub(r"onPressed\s*:\s*forgotPassword\s*,", "", tail)
-
-          if "forgotPassword" in tail:
-              raise SystemExit("Unsafe forgotPassword reference remains in video-call section.")
-
-          s = head + tail
-          p.write_text(s, encoding="utf-8")
-          print("Video-call section cleaned successfully.")
-          print("Remaining forgotPassword references:", s.count("forgotPassword"))
-          PY
-          # The stale password-recovery TextButton belongs to the generated
-          # video-call page, not the login screen. Remove that whole widget.
-          # connect_supabase.py may first add its callback, then strip only the
-          # callback in this generated section, leaving an invalid TextButton.
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -174,25 +128,28 @@ jobs:
 
           head, tail = s[:start], s[start:]
           stale_button = re.compile(
-              r"TextButton\s*\(\s*"
-              r"(?:onPressed\s*:\s*forgotPassword\s*,\s*)?"
-              r"child\s*:\s*const\s+Text\(\s*"
-              r"""(['"])Mot de passe oublié \?\1\s*\)\s*,?\s*\)""",
+              r"TextButton\\s*\\(\\s*"
+              r"(?:onPressed\\s*:\\s*forgotPassword\\s*,\\s*)?"
+              r"child\\s*:\\s*const\\s+Text\\(\\s*"
+              r"""(['"])Mot de passe oublié \\?\\1\\s*\\)\\s*,?\\s*\\)""",
               re.MULTILINE,
           )
           tail, removed = stale_button.subn("", tail)
-          tail = re.sub(r"onPressed\s*:\s*forgotPassword\s*,", "", tail)
+          tail = re.sub(r"onPressed\\s*:\\s*forgotPassword\\s*,", "", tail)
+          # Removing the obsolete button can leave an empty Scaffold property.
+          tail = re.sub(r"floatingActionButton\\s*:\\s*,", "", tail)
 
-          if "forgotPassword" in tail:
-              raise SystemExit("Stale forgotPassword reference remains in video-call section.")
-          if "Mot de passe oublié ?" in tail:
+          if "forgotPassword" in tail or "Mot de passe oublié ?" in tail:
               raise SystemExit("Stale password-recovery widget remains in video-call section.")
+          if re.search(r"floatingActionButton\\s*:\\s*,", tail):
+              raise SystemExit("Empty floatingActionButton property remains.")
 
           p.write_text(head + tail, encoding="utf-8")
-          print("Stale video-call password widgets removed:", removed)
-          print("Login screen preserved; video-call section verified clean.")
+          print("Removed stale video-call widgets:", removed)
+          print("Login recovery remains untouched.")
           PY
           dart format lib/main.dart
+
       - name: Get dependencies
         run: flutter pub get
         working-directory: ${{ env.PROJECT_DIR }}
@@ -212,7 +169,6 @@ jobs:
           APK="${PROJECT_DIR}/build/app/outputs/flutter-apk/app-release.apk"
           test -s "$APK"
           ls -lh "$APK"
-          echo "APK build verified."
 
       - name: Prepare direct APK download
         run: cp "${PROJECT_DIR}/build/app/outputs/flutter-apk/app-release.apk" "${GITHUB_WORKSPACE}/Zynora.apk"
