@@ -52,6 +52,23 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           flutter create . --platforms=android --project-name=zynora
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle.kts")
+          if not p.exists():
+              p = Path("android/app/build.gradle")
+          if not p.exists():
+              raise SystemExit("Android app Gradle file not found.")
+          s = p.read_text(encoding="utf-8")
+          if "kotlin-parcelize" not in s:
+              candidates = ['id("kotlin-android")', 'id("org.jetbrains.kotlin.android")', "id 'kotlin-android'", 'id("kotlin-android")']
+              match = next((x for x in candidates if x in s), None)
+              if match is None:
+                  raise SystemExit("Kotlin Android plugin declaration not found; cannot enable Parcelize safely.")
+              s = s.replace(match, match + '\\n    id("kotlin-parcelize")', 1)
+              p.write_text(s, encoding="utf-8")
+          print("Kotlin Parcelize plugin enabled in", p)
+          PY
           if [ -f android/app/build.gradle.kts ]; then
             sed -i -E 's/applicationId = ".*"/applicationId = "cd.zynora.app"/' android/app/build.gradle.kts
             sed -i -E 's/namespace = ".*"/namespace = "cd.zynora.app"/' android/app/build.gradle.kts
